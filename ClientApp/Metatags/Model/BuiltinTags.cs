@@ -25,6 +25,7 @@ public class BuiltinTags
     public readonly Guid ImportDateID;
     public readonly Guid TransformRotateID;
     public readonly Guid TransformMirrorID;
+    public readonly Guid TransformGammaID;
     public readonly Guid IsTrashItemID;
     public readonly Guid DontPushToCloudID;
 
@@ -45,6 +46,7 @@ public class BuiltinTags
     // transforms
     public readonly Metatag TransformRotate;
     public readonly Metatag TransformMirror;
+    public readonly Metatag TransformGamma;
 
     // designate an item as "trashed" -- pending removal from the catalog
     public readonly Metatag IsTrashItem;
@@ -73,6 +75,7 @@ public class BuiltinTags
             ImportDateID = BuiltinTags_Current.s_ImportDateID;
             TransformRotateID = BuiltinTags_Current.s_TransformRotateID;
             TransformMirrorID = BuiltinTags_Current.s_TransformMirrorID;
+            TransformGammaID = BuiltinTags_Current.s_TransformGammaID;
             IsTrashItemID = BuiltinTags_Current.s_IsTrashItemID;
             DontPushToCloudID = BuiltinTags_Current.s_DontPushToCloudID;
         }
@@ -87,6 +90,7 @@ public class BuiltinTags
             ImportDateID = BuiltinTags_Deprecated.s_ImportDateID;
             TransformRotateID = BuiltinTags_Deprecated.s_TransformRotateID;
             TransformMirrorID = BuiltinTags_Deprecated.s_TransformMirrorID;
+            TransformGammaID = BuiltinTags_Deprecated.s_TransformGammaID;
             IsTrashItemID = BuiltinTags_Deprecated.s_IsTrashItemID;
             DontPushToCloudID = BuiltinTags_Deprecated.s_DontPushToCloudID;
         }
@@ -100,6 +104,7 @@ public class BuiltinTags
         DateSpecified = Metatag.Create(CatRootID, "specifiedDate", "Manually specified date", MetatagStandards.Standard.Cat, DateSpecifiedID);
         TransformRotate = Metatag.Create(CatRootID, "transformRotate", "transformRotate", MetatagStandards.Standard.Cat, TransformRotateID);
         TransformMirror = Metatag.Create(CatRootID, "transformMirror", "transformMirror", MetatagStandards.Standard.Cat, TransformMirrorID);
+        TransformGamma = Metatag.Create(CatRootID, "transformGamma", "transformGamma", MetatagStandards.Standard.Cat, TransformGammaID);
         IsTrashItem = Metatag.Create(CatRootID, "isTrashItem", "item pending deletion", MetatagStandards.Standard.Cat, IsTrashItemID);
         DontPushToCloud = Metatag.Create(CatRootID, "dontPushToCloud", "local workgroup only", MetatagStandards.Standard.Cat, DontPushToCloudID);
         VirtualPath = Metatag.Create(CatRootID, "virtualPath", "virtual path", MetatagStandards.Standard.Cat, VirtualPathID);
@@ -115,6 +120,7 @@ public class BuiltinTags
             DateSpecified,
             TransformRotate,
             TransformMirror,
+            TransformGamma,
             IsTrashItem,
             DontPushToCloud
         ];
@@ -139,6 +145,7 @@ public class BuiltinTags
         if (id == BuiltinTags_Deprecated.s_ImportDateID || id == BuiltinTags_Current.s_ImportDateID) return BuiltinTags_Current.s_ImportDateID;
         if (id == BuiltinTags_Deprecated.s_TransformRotateID || id == BuiltinTags_Current.s_TransformRotateID) return BuiltinTags_Current.s_TransformRotateID;
         if (id == BuiltinTags_Deprecated.s_TransformMirrorID || id == BuiltinTags_Current.s_TransformMirrorID) return BuiltinTags_Current.s_TransformMirrorID;
+        if (id == BuiltinTags_Deprecated.s_TransformGammaID || id == BuiltinTags_Current.s_TransformGammaID) return BuiltinTags_Current.s_TransformGammaID;
         if (id == BuiltinTags_Deprecated.s_IsTrashItemID || id == BuiltinTags_Current.s_IsTrashItemID) return BuiltinTags_Current.s_IsTrashItemID;
         if (id == BuiltinTags_Deprecated.s_DontPushToCloudID || id == BuiltinTags_Current.s_DontPushToCloudID) return BuiltinTags_Current.s_DontPushToCloudID;
 

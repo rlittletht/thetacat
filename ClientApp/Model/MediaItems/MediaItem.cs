@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics.Eventing.Reader;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -424,6 +425,21 @@ public class MediaItem : INotifyPropertyChanged
         OnPropertyChanged(propertyName);
     }
 
+    private void SetBuiltinTagValue(Metatag metatag, double? value, [CallerMemberName] string? propertyName = null)
+    {
+        if (value != null)
+        {
+            MediaTag tag = new MediaTag(metatag, value.Value.ToString(CultureInfo.InvariantCulture));
+            FAddOrUpdateMediaTag(tag, true);
+        }
+        else
+        {
+            FRemoveMediaTag(metatag.ID);
+        }
+
+        OnPropertyChanged(propertyName);
+    }
+
     private void SetBuiltinTagValue<T>(Metatag metatag, T? value, [CallerMemberName] string? propertyName = null)
         where T : struct
     {
@@ -444,6 +460,14 @@ public class MediaItem : INotifyPropertyChanged
     {
         get => GetBuiltinTagValue(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformRotate : BuiltinTags_Current.s_TransformRotate, int.Parse);
         set => SetBuiltinTagValue(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformRotate : BuiltinTags_Current.s_TransformRotate, value);
+    }
+
+    public double? TransformGamma
+    {
+        get => GetBuiltinTagValue(
+            UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformGamma : BuiltinTags_Current.s_TransformGamma,
+            value => double.Parse(value, CultureInfo.InvariantCulture));
+        set => SetBuiltinTagValue(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformGamma : BuiltinTags_Current.s_TransformGamma, value);
     }
 
     public bool IsTrashItem

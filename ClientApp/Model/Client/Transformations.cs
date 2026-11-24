@@ -1,6 +1,7 @@
 ﻿using MetadataExtractor;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Windows.Forms;
 using Thetacat.Metatags.Model;
 using Thetacat.Model.Mediatags;
@@ -12,6 +13,7 @@ public class Transformations
 {
     public static Guid s_rotateTransform = BuiltinTags_Current.s_TransformRotateID;
     public static Guid s_mirrorTransform = BuiltinTags_Current.s_TransformMirrorID;
+    public static Guid s_gammaTransform = BuiltinTags_Current.s_TransformGammaID;
 
     private readonly Dictionary<Guid, string?> m_transformations = new();
 
@@ -34,13 +36,16 @@ public class Transformations
     // need a constructor from a mediaitem or a list of transform tags
     public Transformations(MediaItem item)
     {
-        // for now we only have one possible transformation
+        // for now we only have a few possible transformations
         int? rotate = item.TransformRotate;
+        double? gamma = item.TransformGamma;
 
         if (rotate != null)
             m_transformations.Add(s_rotateTransform, rotate.ToString());
         if (item.TransformMirror)
             m_transformations.Add(s_mirrorTransform, null);
+        if (gamma != null)
+            m_transformations.Add(s_gammaTransform, gamma.Value.ToString(CultureInfo.InvariantCulture));
     }
 
     public Transformations(string transformationsKey)

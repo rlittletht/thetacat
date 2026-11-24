@@ -17,6 +17,7 @@ public class BuiltinTags_Current
     public static readonly Guid s_ImportDateID = new Guid("17156a81-5d52-42e0-90bb-019529f52eca");
     public static readonly Guid s_TransformRotateID = new Guid("d06d038b-5718-4f10-8b31-019529f52ed8");
     public static readonly Guid s_TransformMirrorID = new Guid("ae20f1ea-c765-457d-83fa-019529f56ce4");
+    public static readonly Guid s_TransformGammaID = new Guid("5bf6ae27-8089-4f3b-89af-019ab496f3f8");
     public static readonly Guid s_IsTrashItemID = new Guid("14d65c31-d7e3-4dd1-ad74-019529f56cf2");
     public static readonly Guid s_DontPushToCloudID = new Guid("0d7249fb-7fc2-4def-bc5e-019529f5ae99");
 
@@ -32,6 +33,7 @@ public class BuiltinTags_Current
     // transforms
     public static readonly Metatag s_TransformRotate = Metatag.Create(s_CatRootID, "transformRotate", "transformRotate", MetatagStandards.Standard.Cat, s_TransformRotateID);
     public static readonly Metatag s_TransformMirror = Metatag.Create(s_CatRootID, "transformMirror", "transformMirror", MetatagStandards.Standard.Cat, s_TransformMirrorID);
+    public static readonly Metatag s_TransformGamma = Metatag.Create(s_CatRootID, "transformGamma", "transformGamma", MetatagStandards.Standard.Cat, s_TransformGammaID);
 
     // designate an item as "trashed" -- pending removal from the catalog
     public static readonly Metatag s_IsTrashItem = Metatag.Create(s_CatRootID, "isTrashItem", "item pending deletion", MetatagStandards.Standard.Cat, s_IsTrashItemID);
