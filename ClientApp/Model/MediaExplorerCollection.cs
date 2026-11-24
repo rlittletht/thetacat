@@ -502,7 +502,7 @@ public class MediaExplorerCollection : INotifyPropertyChanged
 
         explorerItem.IsTrashItem = item.IsTrashItem;
         explorerItem.IsOffline = item.DontPushToCloud;
-        explorerItem.IsUploadPending = item.State == MediaItemState.Pending;
+        explorerItem.IsUploadPending = item.State == MediaItemState.Pending && !item.DontPushToCloud;
 
         if (item.MediaStack != null || item.VersionStack != null)
             explorerItem.SetStackInformation(item);
