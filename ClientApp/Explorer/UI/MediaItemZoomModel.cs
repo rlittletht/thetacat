@@ -19,6 +19,7 @@ public class MediaItemZoomModel : ItemAdorners, INotifyPropertyChanged
     private BitmapSource? m_image;
     private string m_pruneModeCaption = "Start Pruning";
     private bool m_isPruning = false;
+    private double m_transformGamma = 1.0;
 
 #region QuickTags
 
@@ -165,6 +166,18 @@ public class MediaItemZoomModel : ItemAdorners, INotifyPropertyChanged
         get => m_image;
         set => SetField(ref m_image, value);
     }
+
+    public double TransformGamma
+    {
+        get => m_transformGamma;
+        set
+        {
+            if (SetField(ref m_transformGamma, value))
+                OnPropertyChanged(nameof(TransformGammaCaption));
+        }
+    }
+
+    public string TransformGammaCaption => $"{m_transformGamma:0.0}";
 
     public MediaItem? MediaItem
     {

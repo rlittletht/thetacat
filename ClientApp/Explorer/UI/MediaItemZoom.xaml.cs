@@ -30,6 +30,7 @@ public partial class MediaItemZoom : Window
     private readonly GetNextMediaItemDelegate? m_getNextMediaItem;
     private readonly GetPreviousMediaItemDelegate? m_getPreviousMediaItem;
     private readonly SyncCatalogDelegate? m_syncCatalog;
+    private bool m_ignoreGammaSliderChanges;
 
     private readonly MediaItemZoomModel m_model = new();
 
@@ -168,6 +169,10 @@ public partial class MediaItemZoom : Window
     void SetMediaItem(MediaItem item)
     {
         m_model.MediaItem = item;
+
+        m_ignoreGammaSliderChanges = true;
+        m_model.TransformGamma = item.TransformGamma ?? 1.0;
+        m_ignoreGammaSliderChanges = false;
 
         PopulateTags();
         DataContext = m_model;
@@ -461,6 +466,23 @@ public partial class MediaItemZoom : Window
     private void ToggleFullFidelity(object sender, RoutedEventArgs e)
     {
         ToggleFullFidelityCore();
+    }
+
+    private void GammaSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (m_ignoreGammaSliderChanges || m_model.MediaItem == null)
+            return;
+
+        double gamma = Math.Round(m_model.TransformGamma, 1);
+
+        if (Math.Abs(gamma - 1.0) < 0.0001)
+            m_model.MediaItem.TransformGamma = null;
+        else
+            m_model.MediaItem.TransformGamma = gamma;
+
+        PopulateTags();
+        EnsureZoomImageFromCache(App.State.PreviewImageCache, m_model.IsFullFidelity ? App.State.ImageCache : App.State.HighFidelityCache, m_model.MediaItem);
+        UpdateMetatagPanelIfNecessary();
     }
 
     /*----------------------------------------------------------------------------
