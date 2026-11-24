@@ -184,8 +184,7 @@ public partial class AppMenuBar : UserControl
     ----------------------------------------------------------------------------*/
     private void LaunchImport(object sender, RoutedEventArgs e)
     {
-        MediaImporter.LaunchImporter(m_commands?.Window!);
-        m_commands?.RebuildTimeline();
+        m_commands?.ImportMedia();
     }
 
     /*----------------------------------------------------------------------------

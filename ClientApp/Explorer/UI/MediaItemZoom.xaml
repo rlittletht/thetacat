@@ -250,6 +250,7 @@
                             <ContextMenu x:Key="MetadataListViewMenu">
                                 <MenuItem Header="Metatag panel..." Click="ToggleMetatagPanel" />
                                 <MenuItem Header="Edit metatag value..." Click="EditMetatagValue" />
+                                <MenuItem Header="Remove metatag..." Click="RemoveMetatag" />
                             </ContextMenu>
                         </ListView.Resources>
                         <ListView.ItemContainerStyle>

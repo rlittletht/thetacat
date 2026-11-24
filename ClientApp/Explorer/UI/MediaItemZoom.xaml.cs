@@ -639,4 +639,12 @@ public partial class MediaItemZoom : Window
             }
         }
     }
+
+    private void RemoveMetatag(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Parent: ContextMenu { PlacementTarget: ListViewItem { DataContext: MediaTag mediaTag } } })
+        {
+            m_model.MediaItem?.FRemoveMediaTag(mediaTag.Metatag.ID);
+        }
+    }
 }

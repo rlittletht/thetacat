@@ -1,11 +1,13 @@
 ﻿using System;
 using System.ComponentModel;
 using System.Windows;
+using Thetacat.Logging;
 using Thetacat.Metatags.Model;
+using Thetacat.Types;
 
 namespace Thetacat.Model.Mediatags;
 
-public class MediaTag: INotifyPropertyChanged
+public class MediaTag : INotifyPropertyChanged
 {
     private string? m_value;
     public Metatag Metatag { get; init; }
@@ -40,17 +42,9 @@ public class MediaTag: INotifyPropertyChanged
 
         if (tag == null)
         {
-            MessageBox.Show($"MediaTag specified metatag ${metatagId} which did not exist in the schema. Creating a LocalOnly metatag");
+            App.LogForApp(EventType.Warning, $"MediaTag specified metatag ${metatagId} which did not exist in the schema. Creating a LocalOnly metatag");
 
-            tag = new Metatag()
-            {
-                Description = $"Unknown metatag ${metatagId}",
-                ID = metatagId,
-                LocalOnly = true,
-                Name = $"__${metatagId}",
-                Parent = null,
-                Standard = "unknown"
-            };
+            tag = MetatagSchema.CreateLocalMetatag(metatagId);
         }
 
         return new MediaTag(tag, value);

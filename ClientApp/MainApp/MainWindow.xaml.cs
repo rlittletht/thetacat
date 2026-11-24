@@ -341,7 +341,7 @@ public partial class MainWindow : Window, IMainCommands
     void RebuildFilterList()
     {
         m_model.AvailableFilters.Clear();
-        foreach(Filter filter in App.State.Filters)
+        foreach (Filter filter in App.State.Filters)
         {
             m_model.AvailableFilters.Add(filter);
         }
@@ -417,7 +417,6 @@ public partial class MainWindow : Window, IMainCommands
                 selectedName = "Temporary";
             else
                 selectedName = filter.Definition.FilterName;
-
         }
 
         // regardless, rebuild from the settings (they might night be applying a new filter, but they
@@ -449,6 +448,27 @@ public partial class MainWindow : Window, IMainCommands
 
         // and lastly, make sure they all get a new vector clock
         App.State.Catalog.UpdateDeletedMediaWithNoClockAndIncrementVectorClock(App.State.ActiveProfile.CatalogID);
+    }
+
+
+    public void ImportMedia()
+    {
+        if (m_model.IsDirty)
+        {
+            DialogResult result = MessageBox.Show(
+                "The main catalog or schema is dirty. You must commit these changes before importing. Do you want to save changes now?",
+                "Save Changes",
+                MessageBoxButtons.YesNo);
+
+            if (result != System.Windows.Forms.DialogResult.Yes)
+                return;
+
+            App.State.Catalog.PushPendingChanges(App.State.ActiveProfile.CatalogID);
+            App.State.MetatagSchema.UpdateServer(App.State.ActiveProfile.CatalogID);
+        }
+
+        MediaImporter.LaunchImporter(this);
+        RebuildTimeline();
     }
 
 #endregion
@@ -572,7 +592,7 @@ public partial class MainWindow : Window, IMainCommands
         }
         catch (Exception ex)
         {
-            ThreadContext.InvokeOnUiThread(()=> MessageBox.Show($"Exception: {ex.Message}", "Failed to connect", MessageBoxButtons.OK, MessageBoxIcon.Error));
+            ThreadContext.InvokeOnUiThread(() => MessageBox.Show($"Exception: {ex.Message}", "Failed to connect", MessageBoxButtons.OK, MessageBoxIcon.Error));
         }
         finally
         {

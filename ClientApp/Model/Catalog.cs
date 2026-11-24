@@ -363,7 +363,13 @@ public class Catalog : ICatalog
                 }
 
                 if (metatag == null)
-                    throw new Exception($"media has mediatag with id {tag.Id} but that tag id doesn't exist in the schema, even after refreshing the schema");
+                {
+                    App.LogForApp(
+                        EventType.Warning,
+                        $"MediaTag specified metatag ${tag.Id} which did not exist in the schema. Creating a LocalOnly metatag");
+
+                    metatag = MetatagSchema.CreateLocalMetatag(tag.Id);
+                }
             }
 
             if (!m_media.AddMediaTagInternal(tag.MediaId, new MediaTag(metatag, tag.Value, tag.Deleted)))

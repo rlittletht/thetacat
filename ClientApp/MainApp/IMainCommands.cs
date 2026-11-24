@@ -22,5 +22,5 @@ public interface IMainCommands
     public void SetTimelineOrder(TimelineOrder order);
     public void ChooseFilterOrCurrent(Filter? filter);
     public void EmptyTrash();
-
+    public void ImportMedia();
 }
