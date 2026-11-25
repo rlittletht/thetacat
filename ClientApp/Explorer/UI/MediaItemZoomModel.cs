@@ -16,10 +16,13 @@ public class MediaItemZoomModel : ItemAdorners, INotifyPropertyChanged
 {
     public ObservableCollection<MediaTag> Tags { get; } = new ObservableCollection<MediaTag>();
     private MediaItem? m_mediaItem;
+    private BitmapSource? m_baseImage;
     private BitmapSource? m_image;
     private string m_pruneModeCaption = "Start Pruning";
     private bool m_isPruning = false;
     private double m_transformGamma = 1.0;
+    private double m_committedTransformGamma = 1.0;
+    private bool m_isDirty;
 
 #region QuickTags
 
@@ -167,17 +170,60 @@ public class MediaItemZoomModel : ItemAdorners, INotifyPropertyChanged
         set => SetField(ref m_image, value);
     }
 
+    public BitmapSource? BaseImage
+    {
+        get => m_baseImage;
+        set => SetField(ref m_baseImage, value);
+    }
+
+    public bool IsDirty
+    {
+        get => m_isDirty;
+        private set
+        {
+            if (SetField(ref m_isDirty, value))
+                OnPropertyChanged(nameof(IsCommitEnabled));
+        }
+    }
+
+    public bool IsCommitEnabled => IsDirty;
+
+    public double CommittedTransformGamma
+    {
+        get => m_committedTransformGamma;
+        private set => SetField(ref m_committedTransformGamma, NormalizeGamma(value));
+    }
+
     public double TransformGamma
     {
         get => m_transformGamma;
         set
         {
-            if (SetField(ref m_transformGamma, value))
+            if (SetField(ref m_transformGamma, NormalizeGamma(value)))
+            {
                 OnPropertyChanged(nameof(TransformGammaCaption));
+                UpdateDirtyState();
+            }
         }
     }
 
     public string TransformGammaCaption => $"{m_transformGamma:0.0}";
+
+    private static double NormalizeGamma(double gamma)
+    {
+        return Math.Round(gamma, 1);
+    }
+
+    private void UpdateDirtyState()
+    {
+        IsDirty = Math.Abs(m_transformGamma - m_committedTransformGamma) > 0.0001;
+    }
+
+    public void SetCommittedTransformGamma(double gamma)
+    {
+        CommittedTransformGamma = gamma;
+        UpdateDirtyState();
+    }
 
     public MediaItem? MediaItem
     {

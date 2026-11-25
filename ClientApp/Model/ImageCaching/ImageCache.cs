@@ -16,6 +16,7 @@ using Thetacat.Model.Client;
 using Thetacat.Types;
 using Path = System.IO.Path;
 using System.Security.Cryptography;
+using Thetacat.BmpExtensions;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 using Point = System.Windows.Point;
@@ -316,53 +317,14 @@ public class ImageCache
                 if (transformation.Value != null &&
                     double.TryParse(transformation.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double gammaValue))
                 {
-                    current = ApplyGamma(current, gammaValue);
+                    current = current.ApplyGamma(gammaValue);
+                    current.Freeze();
                 }
             }
         }
 
         return current;
     }
-
-    private static BitmapSource ApplyGamma(BitmapSource bitmapSource, double gamma)
-    {
-        if (gamma <= 0.0 || double.IsNaN(gamma) || double.IsInfinity(gamma))
-            return bitmapSource;
-
-        BitmapSource source = bitmapSource;
-
-        if (source.Format != PixelFormats.Bgra32)
-        {
-            source = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0.0);
-            source.Freeze();
-        }
-
-        int stride = source.PixelWidth * (source.Format.BitsPerPixel / 8);
-        byte[] pixels = new byte[source.PixelHeight * stride];
-        source.CopyPixels(pixels, stride, 0);
-
-        for (int i = 0; i < pixels.Length; i += 4)
-        {
-            pixels[i] = GammaCorrectChannel(pixels[i], gamma);
-            pixels[i + 1] = GammaCorrectChannel(pixels[i + 1], gamma);
-            pixels[i + 2] = GammaCorrectChannel(pixels[i + 2], gamma);
-        }
-
-        WriteableBitmap corrected = new WriteableBitmap(source.PixelWidth, source.PixelHeight, source.DpiX, source.DpiY, PixelFormats.Bgra32, null);
-        corrected.WritePixels(new Int32Rect(0, 0, corrected.PixelWidth, corrected.PixelHeight), pixels, stride, 0);
-        corrected.Freeze();
-
-        return corrected;
-    }
-
-    private static byte GammaCorrectChannel(byte channel, double gamma)
-    {
-        double normalized = channel / 255.0;
-        double corrected = Math.Pow(normalized, 1.0 / gamma) * 255.0;
-
-        return (byte)Math.Clamp((int)Math.Round(corrected), 0, 255);
-    }
-
 
     private BitmapSource LoadBitmapFromPath(string path, Transformations transformations, int? scaleWidth)
     {

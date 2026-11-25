@@ -216,6 +216,10 @@
                                     Value="{Binding Path=TransformGamma, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                     ValueChanged="GammaSliderValueChanged" />
                             <TextBlock Margin="8 0 0 0" VerticalAlignment="Center" Text="{Binding Path=TransformGammaCaption}" />
+                            <Button Margin="8 0 0 0"
+                                    Content="Commit"
+                                    IsEnabled="{Binding Path=IsCommitEnabled, Mode=OneWay}"
+                                    Click="CommitPendingChangesClick" />
                         </StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>

@@ -4,6 +4,9 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Thetacat.BmpExtensions;
 using Thetacat.Explorer.UI;
 using Thetacat.Metatags.Model;
 using Thetacat.Model;
@@ -30,6 +33,7 @@ public partial class MediaItemZoom : Window
     private readonly GetNextMediaItemDelegate? m_getNextMediaItem;
     private readonly GetPreviousMediaItemDelegate? m_getPreviousMediaItem;
     private readonly SyncCatalogDelegate? m_syncCatalog;
+    private readonly IExplorerCommands? m_explorerCommands;
     private bool m_ignoreGammaSliderChanges;
 
     private readonly MediaItemZoomModel m_model = new();
@@ -81,6 +85,7 @@ public partial class MediaItemZoom : Window
     ----------------------------------------------------------------------------*/
     private void OnCloseReleaseWatchers(object? sender, CancelEventArgs e)
     {
+        CommitPendingChanges();
         App.State.ImageCache.ImageCacheUpdated -= OnFullFidelityImageCacheUpdated;
         App.State.HighFidelityCache.ImageCacheUpdated -= OnHighFidelityImageCacheUpdated;
         m_model.MediaItem!.PropertyChanged -= OnMediaItemUpdated;
@@ -104,7 +109,29 @@ public partial class MediaItemZoom : Window
 
         cacheItem ??= lowResCache?.GetAnyExistingItem(item.ID);
 
-        m_model.Image = cacheItem?.Image;
+        m_model.BaseImage = cacheItem?.Image;
+        RefreshImageForPendingPreview();
+    }
+
+    private BitmapSource? ApplyPendingGammaPreview(BitmapSource? bitmapSource)
+    {
+        if (bitmapSource == null || !m_model.IsDirty)
+            return bitmapSource;
+
+        double gammaAdjustment = m_model.TransformGamma / m_model.CommittedTransformGamma;
+
+        if (Math.Abs(gammaAdjustment - 1.0) < 0.0001)
+            return bitmapSource;
+
+        BitmapSource corrected = bitmapSource.ApplyGamma(gammaAdjustment);
+
+        corrected.Freeze();
+        return corrected;
+    }
+
+    private void RefreshImageForPendingPreview()
+    {
+        m_model.Image = ApplyPendingGammaPreview(m_model.BaseImage);
     }
 
     /*----------------------------------------------------------------------------
@@ -168,10 +195,15 @@ public partial class MediaItemZoom : Window
     ----------------------------------------------------------------------------*/
     void SetMediaItem(MediaItem item)
     {
+        if (m_model.MediaItem != null && m_model.MediaItem.ID != item.ID)
+            CommitPendingChanges();
+
         m_model.MediaItem = item;
 
         m_ignoreGammaSliderChanges = true;
-        m_model.TransformGamma = item.TransformGamma ?? 1.0;
+        double gamma = item.TransformGamma ?? 1.0;
+        m_model.SetCommittedTransformGamma(gamma);
+        m_model.TransformGamma = gamma;
         m_ignoreGammaSliderChanges = false;
 
         PopulateTags();
@@ -225,6 +257,7 @@ public partial class MediaItemZoom : Window
     {
         m_getNextMediaItem = null;
         m_getPreviousMediaItem = null;
+        m_explorerCommands = null;
         InitializeComponent();
         m_sortableListViewSupport = new SortableListViewSupport(MetadataListView);
     }
@@ -307,11 +340,12 @@ public partial class MediaItemZoom : Window
     ----------------------------------------------------------------------------*/
     public MediaItemZoom(
         MediaItem item, GetNextMediaItemDelegate? getGetNextMediaItem, GetPreviousMediaItemDelegate? getGetPreviousMediaItem, SyncCatalogDelegate? syncCatalog,
-        int vectorClockBase)
+        int vectorClockBase, IExplorerCommands? explorerCommands = null)
     {
         m_getNextMediaItem = getGetNextMediaItem;
         m_getPreviousMediaItem = getGetPreviousMediaItem;
         m_syncCatalog = syncCatalog;
+        m_explorerCommands = explorerCommands;
 
         m_model.VectorClock = vectorClockBase;
 
@@ -473,16 +507,32 @@ public partial class MediaItemZoom : Window
         if (m_ignoreGammaSliderChanges || m_model.MediaItem == null)
             return;
 
+        m_model.TransformGamma = Math.Round(m_model.TransformGamma, 1);
+        RefreshImageForPendingPreview();
+    }
+
+    private void CommitPendingChanges()
+    {
+        if (m_model.MediaItem == null || !m_model.IsDirty)
+            return;
+
         double gamma = Math.Round(m_model.TransformGamma, 1);
+        double? gammaTagValue = Math.Abs(gamma - 1.0) < 0.0001 ? null : gamma;
 
-        if (Math.Abs(gamma - 1.0) < 0.0001)
-            m_model.MediaItem.TransformGamma = null;
+        if (m_explorerCommands != null)
+            m_explorerCommands.ApplyGammaCorrection(m_model.MediaItem, gammaTagValue);
         else
-            m_model.MediaItem.TransformGamma = gamma;
+            m_model.MediaItem.TransformGamma = gammaTagValue;
 
+        m_model.SetCommittedTransformGamma(gamma);
         PopulateTags();
-        EnsureZoomImageFromCache(App.State.PreviewImageCache, m_model.IsFullFidelity ? App.State.ImageCache : App.State.HighFidelityCache, m_model.MediaItem);
         UpdateMetatagPanelIfNecessary();
+        RefreshImageForPendingPreview();
+    }
+
+    private void CommitPendingChangesClick(object sender, RoutedEventArgs e)
+    {
+        CommitPendingChanges();
     }
 
     /*----------------------------------------------------------------------------

@@ -576,7 +576,7 @@ public class Derivatives
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Can't save derivate item {destination}: {ex.Message}");
+                // MessageBox.Show($"Can't save derivate item {destination}: {ex.Message}");
             }
         }
     }

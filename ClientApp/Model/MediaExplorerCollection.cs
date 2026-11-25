@@ -466,6 +466,11 @@ public class MediaExplorerCollection : INotifyPropertyChanged
         return null;
     }
 
+    public bool TryGetExplorerItem(Guid mediaId, out MediaExplorerItem? explorerItem)
+    {
+        return m_explorerItems.TryGetValue(mediaId, out explorerItem);
+    }
+
     /*----------------------------------------------------------------------------
         %%Function: GetLineForItem
         %%Qualified: Thetacat.Model.MediaExplorerCollection.GetLineForItem

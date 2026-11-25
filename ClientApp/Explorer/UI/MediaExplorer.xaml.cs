@@ -28,7 +28,7 @@ namespace Thetacat.Explorer;
 /// <summary>
 /// Interaction logic for MediaExplorer.xaml
 /// </summary>
-public partial class MediaExplorer : UserControl
+public partial class MediaExplorer : UserControl, IExplorerCommands
 {
     private MediaExplorerCollection? m_collection;
 
@@ -151,7 +151,7 @@ public partial class MediaExplorer : UserControl
 
         MediaItem mediaItem = App.State.Catalog.GetMediaFromId(context.MediaId);
 
-        MediaItemZoom zoom = new MediaItemZoom(mediaItem, GetNextItem, GetPreviousItem, SyncCatalog, m_nextZoomVectorClockBase);
+        MediaItemZoom zoom = new MediaItemZoom(mediaItem, GetNextItem, GetPreviousItem, SyncCatalog, m_nextZoomVectorClockBase, this);
         m_nextZoomVectorClockBase += s_zoomVectorClockRange;
 
         App.State.WindowManager.AddZoom(zoom);
@@ -304,6 +304,8 @@ public partial class MediaExplorer : UserControl
         explorerItem.TileImage = null;
         App.State.PreviewImageCache.ResetImageForKey(item.ID);
         App.State.ImageCache.ResetImageForKey(item.ID);
+        App.State.TriageCache.ResetImageForKey(item.ID);
+        App.State.HighFidelityCache.ResetImageForKey(item.ID);
     }
 
     private void _RescanMetadata(MediaExplorerItem? context)
@@ -342,6 +344,30 @@ public partial class MediaExplorer : UserControl
         }
 
         MediaExplorerCollection.QueuePreviewImageCacheLoadForMediaItems(itemsToQueue);
+    }
+
+    public void ApplyGammaCorrection(MediaItem item, double? gamma)
+    {
+        try
+        {
+            item.TransformGamma = gamma;
+
+            if (m_collection != null && m_collection.TryGetExplorerItem(item.ID, out MediaExplorerItem? explorerItem) && explorerItem != null)
+                UnloadItemCaches(explorerItem);
+            else
+            {
+                App.State.PreviewImageCache.ResetImageForKey(item.ID);
+                App.State.ImageCache.ResetImageForKey(item.ID);
+                App.State.HighFidelityCache.ResetImageForKey(item.ID);
+                App.State.TriageCache.ResetImageForKey(item.ID);
+            }
+
+            MediaExplorerCollection.QueuePreviewImageCacheLoadForMediaItems(new List<MediaItem> { item });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not apply gamma correction for item: {item.ID}: {item.VirtualPath}: {ex}");
+        }
     }
 
     private void _RotateItemsRight(MediaExplorerItem? context)
