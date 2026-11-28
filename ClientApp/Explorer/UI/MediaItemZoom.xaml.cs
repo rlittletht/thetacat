@@ -6,10 +6,12 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Microsoft.IdentityModel.Tokens;
 using Thetacat.BmpExtensions;
 using Thetacat.Explorer.UI;
 using Thetacat.Metatags.Model;
 using Thetacat.Model;
+using Thetacat.Model.Client;
 using Thetacat.Model.ImageCaching;
 using Thetacat.Model.Mediatags;
 using Thetacat.Types;
@@ -113,25 +115,84 @@ public partial class MediaItemZoom : Window
         RefreshImageForPendingPreview();
     }
 
-    private BitmapSource? ApplyPendingGammaPreview(BitmapSource? bitmapSource)
+    private BitmapSource? ApplyPendingTransformations(BitmapSource? bitmapSource)
     {
         if (bitmapSource == null || !m_model.IsDirty)
             return bitmapSource;
 
-        double gammaAdjustment = m_model.TransformGamma / m_model.CommittedTransformGamma;
+        BitmapSource adjusted = bitmapSource;
 
-        if (Math.Abs(gammaAdjustment - 1.0) < 0.0001)
-            return bitmapSource;
+        m_model.MediaTransforms?.EnumerateDifferences(
+            m_model.PendingTransforms!,
+            (key, hasLeft, leftValue, hasRight, rightValue) =>
+            {
+                if (key == Transformations.s_gammaTransform)
+                {
+                    if (!double.TryParse(leftValue, out double left))
+                        left = 1.0;
 
-        BitmapSource corrected = bitmapSource.ApplyGamma(gammaAdjustment);
+                    double target;
 
-        corrected.Freeze();
-        return corrected;
+                    if (!hasRight)
+                    {
+                        target = 1.0;
+                    }
+                    else
+                    {
+                        if (!double.TryParse(rightValue, out double right))
+                            right = 1.0;
+
+                        target = right / left;
+                    }
+
+                    if (Math.Abs(target - 1.0) < 0.0001)
+                        return true;
+
+                    adjusted = adjusted.ApplyGamma(target);
+                }
+                else if (key == Transformations.s_rotateTransform)
+                {
+                    if (!int.TryParse(leftValue, out int left))
+                        left = 0;
+
+                    int target;
+
+                    if (!hasRight)
+                    {
+                        target = 0;
+                    }
+                    else
+                    {
+                        if (!int.TryParse(rightValue, out int right))
+                            right = 0;
+
+                        target = right - left;
+                    }
+
+                    if (target == 0)
+                        return true;
+                    
+                    Transform transform = new RotateTransform(target);
+
+                    adjusted = new TransformedBitmap(adjusted, transform);
+                }
+                else if (key == Transformations.s_mirrorTransform)
+                {
+                    Transform transform = new ScaleTransform(-1.0, 1.0, 0.0, 0.0);
+
+                    adjusted = new TransformedBitmap(adjusted, transform);
+                }
+                return true;
+            }
+        );
+
+        adjusted.Freeze();
+        return adjusted;
     }
 
     private void RefreshImageForPendingPreview()
     {
-        m_model.Image = ApplyPendingGammaPreview(m_model.BaseImage);
+        m_model.Image = ApplyPendingTransformations(m_model.BaseImage);
     }
 
     /*----------------------------------------------------------------------------
@@ -202,8 +263,11 @@ public partial class MediaItemZoom : Window
 
         m_ignoreGammaSliderChanges = true;
         double gamma = item.TransformGamma ?? 1.0;
-        m_model.SetCommittedTransformGamma(gamma);
         m_model.TransformGamma = gamma;
+        m_model.MediaTransforms = new Transformations(item);
+        m_model.PendingTransforms = new Transformations(item);
+        m_model.UpdatePendingChangesDescription();
+        
         m_ignoreGammaSliderChanges = false;
 
         PopulateTags();
@@ -507,7 +571,8 @@ public partial class MediaItemZoom : Window
         if (m_ignoreGammaSliderChanges || m_model.MediaItem == null)
             return;
 
-        m_model.TransformGamma = Math.Round(m_model.TransformGamma, 1);
+        m_model.PendingTransforms?.Set(Transformations.s_gammaTransform, Math.Round(m_model.TransformGamma, 1));
+        m_model.UpdatePendingChangesDescription();
         RefreshImageForPendingPreview();
     }
 
@@ -520,11 +585,12 @@ public partial class MediaItemZoom : Window
         double? gammaTagValue = Math.Abs(gamma - 1.0) < 0.0001 ? null : gamma;
 
         if (m_explorerCommands != null)
-            m_explorerCommands.ApplyGammaCorrection(m_model.MediaItem, gammaTagValue);
+            m_explorerCommands.ApplyTransformationChanges(m_model.MediaItem, m_model.MediaTransforms, m_model.PendingTransforms);
         else
             m_model.MediaItem.TransformGamma = gammaTagValue;
 
-        m_model.SetCommittedTransformGamma(gamma);
+        m_model.MediaTransforms = new Transformations(m_model.MediaItem);
+        m_model.PendingTransforms = new Transformations(m_model.MediaItem);
         PopulateTags();
         UpdateMetatagPanelIfNecessary();
         RefreshImageForPendingPreview();
@@ -632,6 +698,47 @@ public partial class MediaItemZoom : Window
             m_model.MediaItem?.FAddOrUpdateMediaTag(mediaTag, true);
 
         UpdateMetatagPanelIfNecessary();
+    }
+
+    public void ApplyRotateDelta(int delta)
+    {
+        int rotate = m_model.PendingTransforms?.Get<int>(Transformations.s_rotateTransform, 0) ?? 0;
+        rotate += delta;
+
+        rotate = rotate % 360;
+        m_model.PendingTransforms?.Set(Transformations.s_rotateTransform, rotate);
+        m_model.UpdatePendingChangesDescription();
+        RefreshImageForPendingPreview();
+    }
+
+    public void RotateRight90Click(object sender, RoutedEventArgs e)
+    {
+        ApplyRotateDelta(90);
+    }
+
+    public void RotateLeft90Click(object sender, RoutedEventArgs e)
+    {
+        ApplyRotateDelta(270);
+    }
+
+    public void Rotate180Click(object sender, RoutedEventArgs e)
+    {
+        ApplyRotateDelta(180);
+    }
+
+    public void HorizontalFlipClick(object sender, RoutedEventArgs e)
+    {
+        if (m_model.PendingTransforms?.Has(Transformations.s_mirrorTransform) ?? false)
+        {
+            m_model.PendingTransforms?.Remove(Transformations.s_mirrorTransform);
+        }
+        else
+        {
+            m_model.PendingTransforms?.Add(Transformations.s_mirrorTransform, null);
+        }
+        
+        m_model.UpdatePendingChangesDescription();
+        RefreshImageForPendingPreview();
     }
 
     public void Tag1Click(object sender, RoutedEventArgs e) => SyncMediaTagStateOnMedia(0);

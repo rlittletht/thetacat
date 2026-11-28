@@ -1,8 +1,9 @@
 using Thetacat.Model;
+using Thetacat.Model.Client;
 
 namespace Thetacat.Explorer.UI;
 
 public interface IExplorerCommands
 {
-    void ApplyGammaCorrection(MediaItem item, double? gamma);
+    void ApplyTransformationChanges(MediaItem item, Transformations pendingTransforms, Transformations committedTransforms);
 }

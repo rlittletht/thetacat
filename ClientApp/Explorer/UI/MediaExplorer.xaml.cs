@@ -19,6 +19,7 @@ using Thetacat.Import;
 using Thetacat.ServiceClient;
 using System.Windows.Media;
 using MetadataExtractor;
+using Thetacat.Model.Client;
 using Thetacat.Model.Mediatags;
 using Thetacat.Triage;
 using Thetacat.UI.Input;
@@ -346,11 +347,30 @@ public partial class MediaExplorer : UserControl, IExplorerCommands
         MediaExplorerCollection.QueuePreviewImageCacheLoadForMediaItems(itemsToQueue);
     }
 
-    public void ApplyGammaCorrection(MediaItem item, double? gamma)
+    public void ApplyTransformationChanges(MediaItem item, Transformations baseTransformations, Transformations targetTransformations)
     {
         try
         {
-            item.TransformGamma = gamma;
+            baseTransformations.EnumerateDifferences(
+                targetTransformations,
+                (guid, hasLeft, left, hasRight, right) =>
+                {
+                    // Apply the differences to the item
+                    if (guid == Transformations.s_mirrorTransform)
+                    {
+                        item.TransformMirror = hasRight;
+                    }
+                    else if (guid == Transformations.s_rotateTransform)
+                    {
+                        item.TransformRotate = hasRight ? (int?)((int.Parse(right ?? "0"))) : null;
+                    }
+                    else if (guid == Transformations.s_gammaTransform)
+                    {
+                        item.TransformGamma = hasRight ? (double?)((double.Parse(right ?? "1.0"))) : null;
+                    }
+
+                    return true;
+                });
 
             if (m_collection != null && m_collection.TryGetExplorerItem(item.ID, out MediaExplorerItem? explorerItem) && explorerItem != null)
                 UnloadItemCaches(explorerItem);

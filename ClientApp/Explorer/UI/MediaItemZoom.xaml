@@ -160,21 +160,22 @@
                     <TextBlock Margin="8 0 0 0" VerticalAlignment="Center"
                                Text="{Binding Path=TransformGammaCaption}" />
                     <Button Width="32" Height="32" ToolTip="Rotate left 90 degrees"
-                            Style="{StaticResource TransparentButton}">
+                            Style="{StaticResource TransparentButton}" Click="RotateLeft90Click">
                         <Image Source="{StaticResource RotateLeft90Image}" />
                     </Button>
                     <Button Width="32" Height="32" ToolTip="Rotate 180 degrees"
-                            Style="{StaticResource TransparentButton}">
+                            Style="{StaticResource TransparentButton}" Click="Rotate180Click">
                         <Image Source="{StaticResource Rotate180Image}" />
                     </Button>
                     <Button Width="32" Height="32" ToolTip="Rotate right 90 degrees"
-                            Style="{StaticResource TransparentButton}">
+                            Style="{StaticResource TransparentButton}" Click="RotateRight90Click">
                         <Image Source="{StaticResource RotateRight90Image}" />
                     </Button>
-                    <Button Width="32" Height="32" ToolTip="Horizontal flip" Style="{StaticResource TransparentButton}">
+                    <Button Width="32" Height="32" ToolTip="Horizontal flip" Style="{StaticResource TransparentButton}" Click="HorizontalFlipClick">
                         <Image Source="{StaticResource HorizontalFlipImage}" />
                     </Button>
                 </StackPanel>
+                <TextBlock Text="{Binding Path=PendingChangesDescription}" />
             </StackPanel>
             <Grid Grid.Row="1">
                 <Image Source="{Binding Path=Image}" Margin="5,5,5,5" />
