@@ -44,16 +44,23 @@ public class DownloadMediaModel: INotifyPropertyChanged
     private bool m_triage;
     private bool m_replaceExisting;
     private DownloadFilenameTypeItem? m_filenameType;
-    private bool m_appendMetadata;
+    private bool m_appendUserMetadata;
+    private bool m_appendTransforms;
     private readonly List<DownloadFilenameTypeItem> _filenameTypes;
 
     public ObservableCollection<FilterModelMetatagItem> AvailableTags { get; set; } = new ObservableCollection<FilterModelMetatagItem>();
     public ObservableCollection<FilterModelMetatagItem> InitialTags { get; set; } = new ObservableCollection<FilterModelMetatagItem>();
 
-    public bool AppendMetadata
+    public bool AppendUserMetadata
     {
-        get => m_appendMetadata;
-        set => SetField(ref m_appendMetadata, value);
+        get => m_appendUserMetadata;
+        set => SetField(ref m_appendUserMetadata, value);
+    }
+
+    public bool AppendTransforms
+    {
+        get => m_appendTransforms;
+        set => SetField(ref m_appendTransforms, value);
     }
 
     public DownloadMediaModel()

@@ -39,21 +39,19 @@ namespace Thetacat.Triage;
 
 public class TriageDownload
 {
-    private ConcurrentDictionary<Guid, MediaItem> m_pendingDerivatives = new ConcurrentDictionary<Guid, MediaItem>();
+    private readonly ConcurrentDictionary<Guid, MediaItem> m_pendingDerivatives = new ConcurrentDictionary<Guid, MediaItem>();
     private bool m_fTriage = false;
     private bool m_fReplaceExisting = false;
     private bool m_fAppendMetadata = false;
-    private List<Metatag> m_metadataToExport;
-    
-    List<string> m_exists = new();
+    private bool m_fAppendTransforms = false;
+    private List<Metatag> m_metadataToExport = new();
+    private Dictionary<Guid, Metatag> m_metadataIdToExport = new();
+
+    private readonly List<string> m_exists = new();
     private string m_targetDirectory = string.Empty;
     private DownloadFilenameType m_filenameType = DownloadFilenameType.LeafOnly;
 
-    private ConcurrentBag<string> m_hashtags = new();
-    
-    public TriageDownload()
-    {
-    }
+    private readonly ConcurrentBag<string> m_hashtags = new();
 
     private static void UpdateCacheUpdateForDerivativeItemSaved(OnDerivativeWorkCompleteArgs args)
     {
@@ -64,7 +62,7 @@ public class TriageDownload
                 App.LogForApp(EventType.Critical, $"trying to purge and reload an item that isn't loaded {args.MediaId}");
                 return;
             }
-            
+
             // all we have to do is clear the bitmap since we have a derivative path
             if (args.DerivativePath == null)
                 throw new CatExceptionInternalFailure("should have derivative path on reload in triage cache");
@@ -97,36 +95,24 @@ public class TriageDownload
         }
     }
 
-    bool IsStandardUserOrIptc(string standard)
+    bool ShouldIncludeStandardTag(string standard)
     {
-        return standard == MetatagStandards.User.StandardTag || standard == MetatagStandards.KnownStandards[MetatagStandards.Standard.Iptc].StandardTag;
+        return standard == MetatagStandards.User.StandardTag
+            || standard == MetatagStandards.KnownStandards[MetatagStandards.Standard.Iptc].StandardTag
+            || (m_fAppendTransforms && standard == MetatagStandards.Cat.StandardTag);
     }
-    
+
     List<string> ConvertMetadataToHashtags(MediaItem item)
     {
         List<string> hashtags = new();
         foreach (MediaTag tag in item.MediaTags)
         {
-            if (!IsStandardUserOrIptc(tag.Metatag.Standard))
+            if (!ShouldIncludeStandardTag(tag.Metatag.Standard))
                 continue;
 
-            if (m_metadataToExport.Count > 0)
-            {
-                // must match one of these items
-                bool matched = false;
-                
-                foreach (Metatag tagToExport in m_metadataToExport)
-                {
-                    if (tag.Metatag.ID == tagToExport.ID)
-                    {
-                        matched = true;
-                        break;
-                    }
-                }
-                if (!matched)
-                    continue;
-            }
-            
+            if (!m_metadataIdToExport.ContainsKey(tag.Metatag.ID))
+                continue;
+
             string value = tag.Value != null ? $"({tag.Value})" : string.Empty;
             string hashtag = $"#{tag.Metatag.Standard}:{tag.Metatag.Name}{value}";
 
@@ -139,7 +125,7 @@ public class TriageDownload
     void DownloadCacheItem(ImageCacheItem cacheItem, MediaItem item)
     {
         string? savedFilename;
-        
+
         if (cacheItem.DerivativePath != null)
         {
             savedFilename = DownloadSinglePathItem(cacheItem.DerivativePath.Local, m_targetDirectory, item);
@@ -150,14 +136,17 @@ public class TriageDownload
             savedFilename = SaveBitmapSourceToTarget(cacheItem.Image!, m_targetDirectory, item);
         }
 
-        if (m_fAppendMetadata && savedFilename != null)
+        if (savedFilename != null)
         {
-            List<string> hashtags = ConvertMetadataToHashtags(item);
+            if (m_fAppendMetadata || m_fAppendTransforms)
+            {
+                List<string> hashtags = ConvertMetadataToHashtags(item);
 
-            string leaf = Path.GetFileName(savedFilename);
-            string line = $"\"{leaf}\",\"{string.Join(",", hashtags)}\"";
+                string leaf = Path.GetFileName(savedFilename);
+                string line = $"\"{leaf}\",\"{string.Join(",", hashtags)}\"";
 
-            m_hashtags.Add(line);
+                m_hashtags.Add(line);
+            }
         }
     }
 
@@ -208,9 +197,8 @@ public class TriageDownload
             target = Path.ChangeExtension(target, ext);
 
         return target;
-
     }
-    
+
     string? DownloadSinglePathItem(string path, string targetDirectory, MediaItem item)
     {
         string? ext = Path.GetExtension(path);
@@ -293,7 +281,8 @@ public class TriageDownload
                                               // loop until our derivative list is empty
                                               while (!this.m_pendingDerivatives.IsEmpty)
                                               {
-                                                  progress.UpdateProgress(((double)(startingSize - this.m_pendingDerivatives.Count) * 100.0) / (double)startingSize);
+                                                  progress.UpdateProgress(
+                                                      ((double)(startingSize - this.m_pendingDerivatives.Count) * 100.0) / (double)startingSize);
                                                   Thread.Sleep(100);
                                               }
 
@@ -306,17 +295,40 @@ public class TriageDownload
     {
         if (!DownloadMedia.FPrompt(
                 parent,
-                out string? directory,
-                out m_fTriage,
-                out m_fReplaceExisting,
-                out m_fAppendMetadata,
-                out m_filenameType,
-                out m_metadataToExport))
+                out DownloadMedia.SelectedOptions options))
         {
             return;
         }
 
-        m_targetDirectory = directory!;
+        m_targetDirectory = options.Directory!;
+        if (!Directory.Exists(m_targetDirectory))
+        {
+            Directory.CreateDirectory(m_targetDirectory);
+        }
+
+        m_fTriage = options.Triage;
+        m_fReplaceExisting = options.ReplaceExisting;
+        m_fAppendMetadata = options.AppendUserMetadata;
+        m_fAppendTransforms = options.AppendTransforms;
+        m_filenameType = options.FilenameType;
+        m_metadataToExport = options.MetadataToExport;
+
+        foreach (Metatag tag in m_metadataToExport)
+        {
+            m_metadataIdToExport.Add(tag.ID, tag);
+        }
+
+        if (m_fAppendTransforms)
+        {
+            foreach (Guid id in Transformations.s_builtinTransforms.Keys)
+            {
+                Metatag? tag = App.State.MetatagSchema.GetMetatagFromId(id);
+                if (tag != null)
+                {
+                    m_metadataIdToExport.Add(tag.ID, tag);
+                }
+            }
+        }
 
         // first, preflight to make sure all the media is in the cache
         List<string> uncachedItems = new();

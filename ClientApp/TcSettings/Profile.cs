@@ -38,6 +38,7 @@ public class Profile
     public string? LastDownloadLocation;
     public bool? ReplaceFilesOnDownload;
     public bool? AppendMetadataOnDownload;
+    public bool? AppendTransformsOnDownload;
     public string? DownloadFilenameType;
     public bool? DownloadFilesForTriage;
     
@@ -84,6 +85,7 @@ public class Profile
         LastDownloadLocation = basedOn.LastDownloadLocation;
         ReplaceFilesOnDownload = basedOn.ReplaceFilesOnDownload;
         AppendMetadataOnDownload = basedOn.AppendMetadataOnDownload;
+        AppendTransformsOnDownload = basedOn.AppendTransformsOnDownload;
         DownloadFilenameType = basedOn.DownloadFilenameType;
         DownloadFilesForTriage = basedOn.DownloadFilesForTriage;
     }

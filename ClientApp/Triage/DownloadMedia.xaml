@@ -48,7 +48,8 @@
                                                       SelectedItemChanged="DoSelectedInitialTagChanged" />
                         </Popup>
                         <StackPanel Orientation="Vertical" Grid.Row="0">
-                            <CheckBox Content="Append user metadata" IsChecked="{Binding Path=AppendMetadata}" />
+                            <CheckBox Content="Append transforms" IsChecked="{Binding Path=AppendTransforms}" />
+                            <CheckBox Content="Append user metadata" IsChecked="{Binding Path=AppendUserMetadata}" />
 
                             <Button Content="Select" Click="AddInitialTag" DockPanel.Dock="Right"
                                     Name="SelectMetatag" />
