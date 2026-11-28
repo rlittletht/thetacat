@@ -1,0 +1,9 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Icons/RotateRight90Image.xaml" />
+        <ResourceDictionary Source="/Icons/RotateLeft90Image.xaml" />
+        <ResourceDictionary Source="/Icons/Rotate180Image.xaml" />
+        <ResourceDictionary Source="/Icons/HorizontalFlipImage.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

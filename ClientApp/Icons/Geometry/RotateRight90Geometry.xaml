@@ -1,0 +1,30 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <Geometry x:Key="RotateRight90Geometry">
+        <!-- Rounded image frame -->
+        M4.5,9 H13.5
+        A1.5,1.5 0 0 1 15,10.5
+        V19.5
+        A1.5,1.5 0 0 1 13.5,21
+        H4.5
+        A1.5,1.5 0 0 1 3,19.5
+        V10.5
+        A1.5,1.5 0 0 1 4.5,9 Z
+
+        <!-- Sun -->
+        M5.5,12.5
+        A1,1 0 1 0 7.5,12.5
+        A1,1 0 1 0 5.5,12.5 Z
+
+        <!-- Mountains -->
+        M3,18 L7,14.5 L10,17 L12,15 L15,18
+
+        <!-- Clockwise arrow shaft -->
+        M7,4 H11 A8,8 0 0 1 19,12 V15
+
+        <!-- Arrowhead -->
+        M16.5,12.5 L19,15 L21.5,12.5
+    </Geometry>
+</ResourceDictionary>

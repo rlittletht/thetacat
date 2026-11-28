@@ -25,6 +25,50 @@
             <Setter Property="Background" Value="WhiteSmoke" />
             <Setter Property="Margin" Value="1 0 1 0" />
         </Style>
+        <Style x:Key="TransparentButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBackground"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="4">
+
+                            <ContentPresenter
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBackground"
+                                        Property="Background"
+                                        Value="#18000000" />
+                            </Trigger>
+
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBackground"
+                                        Property="Background"
+                                        Value="#30000000" />
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Toolbar" TargetType="StackPanel">
+            <Setter Property="Background" Value="WhiteSmoke"/>
+        </Style>
         <Style x:Key="ShowOnHoverOnly" TargetType="Button">
             <Setter Property="Template">
                 <Setter.Value>
@@ -87,21 +131,51 @@
                 <RowDefinition Height="auto" />
                 <RowDefinition Height="3*" />
             </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Style="{StaticResource ControlRegion}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" HorizontalAlignment="Left" Orientation="Horizontal" Margin="0 5 0 5">
-                    <TextBox Text="{Binding Path=MediaItem.ID, Mode=OneWay}" Style="{StaticResource HeadingTextBox}" />
-                    <TextBlock Text=":" Style="{StaticResource HeadingTextBlock}" />
-                    <TextBox Text="{Binding Path=MediaItem.VirtualPath, Mode=OneWay}"
-                             Style="{StaticResource HeadingTextBox}" />
+            <StackPanel Orientation="Vertical" Grid.Row="0">
+                <Grid Grid.Row="0" Style="{StaticResource ControlRegion}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" HorizontalAlignment="Left" Orientation="Horizontal" Margin="0 5 0 5">
+                        <TextBox Text="{Binding Path=MediaItem.ID, Mode=OneWay}"
+                                 Style="{StaticResource HeadingTextBox}" />
+                        <TextBlock Text=":" Style="{StaticResource HeadingTextBlock}" />
+                        <TextBox Text="{Binding Path=MediaItem.VirtualPath, Mode=OneWay}"
+                                 Style="{StaticResource HeadingTextBox}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="PRUNING" VerticalAlignment="Center"
+                               Visibility="{Binding Path=PruningVisibility, Mode=OneWay}" Background="Red"
+                               Style="{StaticResource HeadingTextBlock}" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Style="{StaticResource Toolbar}">
+                    <TextBlock Margin="8 0 0 0" VerticalAlignment="Center" Text="Gamma:" />
+                    <Slider VerticalAlignment="Center" Width="160" Margin="8 0 8 0"
+                            Minimum="0.1"
+                            Maximum="4.0"
+                            TickFrequency="0.1"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding Path=TransformGamma, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            ValueChanged="GammaSliderValueChanged" />
+                    <TextBlock Margin="8 0 0 0" VerticalAlignment="Center"
+                               Text="{Binding Path=TransformGammaCaption}" />
+                    <Button Width="32" Height="32" ToolTip="Rotate left 90 degrees"
+                            Style="{StaticResource TransparentButton}">
+                        <Image Source="{StaticResource RotateLeft90Image}" />
+                    </Button>
+                    <Button Width="32" Height="32" ToolTip="Rotate 180 degrees"
+                            Style="{StaticResource TransparentButton}">
+                        <Image Source="{StaticResource Rotate180Image}" />
+                    </Button>
+                    <Button Width="32" Height="32" ToolTip="Rotate right 90 degrees"
+                            Style="{StaticResource TransparentButton}">
+                        <Image Source="{StaticResource RotateRight90Image}" />
+                    </Button>
+                    <Button Width="32" Height="32" ToolTip="Horizontal flip" Style="{StaticResource TransparentButton}">
+                        <Image Source="{StaticResource HorizontalFlipImage}" />
+                    </Button>
                 </StackPanel>
-                <TextBlock Grid.Column="1" Text="PRUNING" VerticalAlignment="Center"
-                           Visibility="{Binding Path=PruningVisibility, Mode=OneWay}" Background="Red"
-                           Style="{StaticResource HeadingTextBlock}" />
-            </Grid>
+            </StackPanel>
             <Grid Grid.Row="1">
                 <Image Source="{Binding Path=Image}" Margin="5,5,5,5" />
                 <StackPanel Orientation="Horizontal" Margin="25 15" HorizontalAlignment="Right"
@@ -207,20 +281,6 @@
                         <TextBlock Text="Virtual path" />
                         <TextBox IsEnabled="False" Text="{Binding Path=MediaItem.VirtualPath, Mode=OneWay}" />
                         <TextBlock Text="Gamma Correction" />
-                        <StackPanel Orientation="Horizontal">
-                            <Slider Width="160"
-                                    Minimum="0.1"
-                                    Maximum="4.0"
-                                    TickFrequency="0.1"
-                                    IsSnapToTickEnabled="True"
-                                    Value="{Binding Path=TransformGamma, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                    ValueChanged="GammaSliderValueChanged" />
-                            <TextBlock Margin="8 0 0 0" VerticalAlignment="Center" Text="{Binding Path=TransformGammaCaption}" />
-                            <Button Margin="8 0 0 0"
-                                    Content="Commit"
-                                    IsEnabled="{Binding Path=IsCommitEnabled, Mode=OneWay}"
-                                    Click="CommitPendingChangesClick" />
-                        </StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="5*" />

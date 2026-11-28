@@ -1,0 +1,30 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <Geometry x:Key="Rotate180Geometry">
+        <!-- Rounded image frame -->
+        M4,5 H13
+        A1.5,1.5 0 0 1 14.5,6.5
+        V15.5
+        A1.5,1.5 0 0 1 13,17
+        H4
+        A1.5,1.5 0 0 1 2.5,15.5
+        V6.5
+        A1.5,1.5 0 0 1 4,5 Z
+
+        <!-- Sun -->
+        M5,8.5
+        A1,1 0 1 0 7,8.5
+        A1,1 0 1 0 5,8.5 Z
+
+        <!-- Mountains -->
+        M2.5,14 L6.5,10.5 L9.5,13 L11.5,11 L14.5,14
+
+        <!-- 180-degree rotation arrow shaft -->
+        M12,1.75 A9.5,9.75 0 0 1 12,21.25 H11
+
+        <!-- Arrowhead -->
+        M13,19.25 L11,21.25 L13,23.25
+    </Geometry>
+</ResourceDictionary>
