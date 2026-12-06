@@ -54,6 +54,8 @@
                           IsChecked="{Binding Path=ExplorerCollection.IsMediaDateTimeline, Mode=OneWay}" />
                 <MenuItem Header="Import date" IsCheckable="True" Click="ChooseImportDateTimeline"
                           IsChecked="{Binding Path=ExplorerCollection.IsImportDateTimeline, Mode=OneWay}" />
+                <MenuItem Header="Virtual path + import date" IsCheckable="True" Click="ChooseVirtualPathImportDateTimeline"
+                          IsChecked="{Binding Path=ExplorerCollection.IsVirtualPathImportDateTimeline, Mode=OneWay}" />
                 <MenuItem Header="DateAscending" IsCheckable="True" Click="ChooseAscending"
                           IsChecked="{Binding Path=ExplorerCollection.IsTimelineAscending, Mode=OneWay}" />
                 <MenuItem Header="DateDescending" IsCheckable="True" Click="ChooseDescending"

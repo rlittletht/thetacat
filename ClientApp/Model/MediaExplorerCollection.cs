@@ -95,6 +95,7 @@ public class MediaExplorerCollection : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(IsMediaDateTimeline));
                 OnPropertyChanged(nameof(IsImportDateTimeline));
+                OnPropertyChanged(nameof(IsVirtualPathImportDateTimeline));
             }
         }
     }
@@ -107,6 +108,7 @@ public class MediaExplorerCollection : INotifyPropertyChanged
 
     public bool IsMediaDateTimeline => TimelineType.Equals(TimelineType.MediaDate);
     public bool IsImportDateTimeline => TimelineType.Equals(TimelineType.ImportDate);
+    public bool IsVirtualPathImportDateTimeline => TimelineType.Equals(TimelineType.VirtualPathImportDate);
     public bool IsTimelineAscending => TimelineOrder.Equals(TimelineOrder.DateAscending);
     public bool IsTimelineDescending => TimelineOrder.Equals(TimelineOrder.DateDescending);
 
@@ -845,6 +847,43 @@ public class MediaExplorerCollection : INotifyPropertyChanged
 
         if (TimelineOrder.Equals(TimelineOrder.DateDescending) || TimelineOrder.Equals(TimelineOrder.DateAscending))
         {
+            if (TimelineType.Equals(TimelineType.VirtualPathImportDate))
+            {
+                int direction = TimelineOrder.Equals(TimelineOrder.DateDescending) ? -1 : 1;
+
+                IComparer<MediaItem> mediaComparer = Comparer<MediaItem>.Create(
+                    (x, y) =>
+                    {
+                        int cmp = string.CompareOrdinal(x.VirtualPath, y.VirtualPath);
+                        // for virtual path import date, we want to sort by virtual path first, then by import date.
+                        // we always sort ascending for virtual path
+                        // if the virtual paths are the same, we want to sort by import date
+                        if (cmp != 0)
+                            return cmp;
+
+                        DateTime xImport = GetLocalDateFromMedia(x, x.ImportDate);
+                        DateTime yImport = GetLocalDateFromMedia(y, y.ImportDate);
+                        cmp = xImport.CompareTo(yImport);
+
+                        if (cmp != 0)
+                            return cmp * direction;
+
+                        return 1;
+                    });
+
+                ImmutableSortedSet<MediaItem> sortedItems = collection.ToImmutableSortedSet(mediaComparer);
+                bool newSegment = true;
+
+                foreach (MediaItem item in sortedItems)
+                {
+                    AddToExplorerCollection(item, newSegment, "Virtual Path / Import Date");
+                    newSegment = false;
+                }
+
+                App.LogForApp(EventType.Information, $"Done building. {timer.Elapsed()}");
+                return;
+            }
+
             // build a group by date
             Dictionary<DateTime, ICollection<ItemShort>> dateGrouping = BuildDateGrouping(collection);
 

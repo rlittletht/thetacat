@@ -231,6 +231,11 @@ public partial class AppMenuBar : UserControl
         m_commands?.SetTimelineType(TimelineType.ImportDate);
     }
 
+    private void ChooseVirtualPathImportDateTimeline(object sender, RoutedEventArgs e)
+    {
+        m_commands?.SetTimelineType(TimelineType.VirtualPathImportDate);
+    }
+
     /*----------------------------------------------------------------------------
         %%Function: ChooseAscending
         %%Qualified: Thetacat.MainApp.AppMenuBar.ChooseAscending
