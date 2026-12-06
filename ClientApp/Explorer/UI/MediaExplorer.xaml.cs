@@ -349,6 +349,8 @@ public partial class MediaExplorer : UserControl, IExplorerCommands
 
     public void ApplyTransformationChanges(MediaItem item, Transformations baseTransformations, Transformations targetTransformations)
     {
+        bool fNeedCacheReload = false;
+
         try
         {
             baseTransformations.EnumerateDifferences(
@@ -366,23 +368,35 @@ public partial class MediaExplorer : UserControl, IExplorerCommands
                     }
                     else if (guid == Transformations.s_gammaTransform)
                     {
-                        item.TransformGamma = hasRight ? (double?)((double.Parse(right ?? "1.0"))) : null;
+                        double newGamma = ((double.Parse(right ?? "1.0")));
+
+                        // don't add a default gamma value and don't require a cache reload
+                        if (!hasLeft && hasRight && (Math.Abs(newGamma - 1.0) < 0.0001))
+                            return true;
+
+                        item.TransformGamma = hasRight ? newGamma : null;
                     }
 
+                    fNeedCacheReload = true;
                     return true;
                 });
 
-            if (m_collection != null && m_collection.TryGetExplorerItem(item.ID, out MediaExplorerItem? explorerItem) && explorerItem != null)
-                UnloadItemCaches(explorerItem);
-            else
+            if (fNeedCacheReload)
             {
-                App.State.PreviewImageCache.ResetImageForKey(item.ID);
-                App.State.ImageCache.ResetImageForKey(item.ID);
-                App.State.HighFidelityCache.ResetImageForKey(item.ID);
-                App.State.TriageCache.ResetImageForKey(item.ID);
-            }
+                if (m_collection != null && m_collection.TryGetExplorerItem(item.ID, out MediaExplorerItem? explorerItem) && explorerItem != null)
+                {
+                    UnloadItemCaches(explorerItem);
+                }
+                else
+                {
+                    App.State.PreviewImageCache.ResetImageForKey(item.ID);
+                    App.State.ImageCache.ResetImageForKey(item.ID);
+                    App.State.HighFidelityCache.ResetImageForKey(item.ID);
+                    App.State.TriageCache.ResetImageForKey(item.ID);
+                }
 
-            MediaExplorerCollection.QueuePreviewImageCacheLoadForMediaItems(new List<MediaItem> { item });
+                MediaExplorerCollection.QueuePreviewImageCacheLoadForMediaItems(new List<MediaItem> { item });
+            }
         }
         catch (Exception ex)
         {

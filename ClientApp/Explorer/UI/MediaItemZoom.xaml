@@ -151,10 +151,12 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Style="{StaticResource Toolbar}">
                     <TextBlock Margin="8 0 0 0" VerticalAlignment="Center" Text="Gamma:" />
                     <Slider VerticalAlignment="Center" Width="160" Margin="8 0 8 0"
+                            PreviewMouseLeftButtonDown="GammaSlider_PreviewMouseLeftButtonDown"
                             Minimum="0.1"
                             Maximum="4.0"
                             TickFrequency="0.1"
                             IsSnapToTickEnabled="True"
+                            IsMoveToPointEnabled="False"
                             Value="{Binding Path=TransformGamma, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             ValueChanged="GammaSliderValueChanged" />
                     <TextBlock Margin="8 0 0 0" VerticalAlignment="Center"

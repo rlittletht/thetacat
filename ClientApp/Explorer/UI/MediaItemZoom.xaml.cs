@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -566,6 +568,39 @@ public partial class MediaItemZoom : Window
         ToggleFullFidelityCore();
     }
 
+    private static readonly double[] StopPoints =
+    [
+        0.1, 1.0, 2.0, 2.6, 3.0, 4.0
+    ];
+
+    
+    private void GammaSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Slider slider)
+            return;
+
+        if (slider.Template.FindName("PART_Track", slider)
+            is not Track track)
+        {
+            return;
+        }
+
+        // Allow normal thumb dragging.
+        if (track.Thumb.IsMouseOver)
+        {
+            return;
+        }
+
+        Point position = e.GetPosition(track);
+        double value = track.ValueFromPoint(position);
+
+        double nearest = StopPoints.MinBy(stop => Math.Abs(stop - value));
+
+        slider.SetCurrentValue(Slider.ValueProperty, nearest);
+
+        e.Handled = true;
+    }
+    
     private void GammaSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (m_ignoreGammaSliderChanges || m_model.MediaItem == null)
