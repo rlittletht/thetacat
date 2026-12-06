@@ -17,6 +17,7 @@ public interface IMainCommands
     public void ToggleAsyncLog();
     public void ToggleAppLog();
     public void SetPreviewSize(ExplorerItemSize size);
+    public void SetShowDontUploadToCloudAdornment(bool show);
     public void RebuildTimeline();
     public void SetTimelineType(TimelineType type);
     public void SetTimelineOrder(TimelineOrder order);

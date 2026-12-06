@@ -207,6 +207,12 @@ public partial class AppMenuBar : UserControl
         cacheInfo.ShowDialog();
     }
 
+    private void ToggleDontUploadToCloudAdornment(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem menuItem)
+            m_commands?.SetShowDontUploadToCloudAdornment(menuItem.IsChecked);
+    }
+
     /*----------------------------------------------------------------------------
         %%Function: ChoosemMediaDateTimeline
         %%Qualified: Thetacat.MainApp.AppMenuBar.ChoosemMediaDateTimeline

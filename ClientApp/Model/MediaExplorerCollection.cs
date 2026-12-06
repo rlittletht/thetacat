@@ -471,6 +471,15 @@ public class MediaExplorerCollection : INotifyPropertyChanged
         return m_explorerItems.TryGetValue(mediaId, out explorerItem);
     }
 
+    public void RefreshOfflineAdorners()
+    {
+        foreach (MediaExplorerItem explorerItem in m_explorerItems.Values)
+        {
+            MediaItem item = App.State.Catalog.GetMediaFromId(explorerItem.MediaId);
+            explorerItem.IsOffline = item.DontPushToCloud;
+        }
+    }
+
     /*----------------------------------------------------------------------------
         %%Function: GetLineForItem
         %%Qualified: Thetacat.Model.MediaExplorerCollection.GetLineForItem

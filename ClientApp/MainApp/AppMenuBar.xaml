@@ -35,6 +35,10 @@
                       IsChecked="{Binding Path=IsQuickFilterPanelVisible, Mode=OneWay}" />
             <Separator />
             <MenuItem Header="Show _Cache Info" Click="ShowCacheInfo" />
+            <MenuItem Header="Show &quot;don&apos;t upload to cloud&quot; adornment"
+                      IsCheckable="True"
+                      Click="ToggleDontUploadToCloudAdornment"
+                      IsChecked="{Binding Path=ShowDontUploadToCloudAdornment, Mode=OneWay}" />
             <MenuItem Header="_Preview size">
                 <MenuItem Header="ExtraLarge" Click="SelectExtraLargePreview"
                           IsChecked="{Binding Path=IsExtraLargePreview, Mode=OneWay}" />

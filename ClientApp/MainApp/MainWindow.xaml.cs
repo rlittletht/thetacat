@@ -35,6 +35,7 @@ using Thetacat.Model;
 using Thetacat.Repair;
 using Thetacat.ServiceClient;
 using Thetacat.TcSettings;
+using Thetacat.Explorer.UI;
 using FlowDirection = System.Windows.FlowDirection;
 using Thetacat.Model.Caching;
 
@@ -79,6 +80,7 @@ public partial class MainWindow : Window, IMainCommands
         m_model.ItemSize = App.State.ActiveProfile.ExplorerItemSize ?? ExplorerItemSize.Medium;
         Explorer.SetExplorerItemSize(m_model.ItemSize);
         m_model.ExplorerCollection.SetExpandMediaStacks(App.State.ActiveProfile.ExpandMediaStacksInExplorers ?? false);
+        ApplyShowDontUploadToCloudAdornment(App.State.ActiveProfile.ShowDontUploadToCloudAdornmentInExplorer ?? true, false);
 
         // we have to load the catalog AND the pending upload list
         // we also have to confirm that all the items int he pending
@@ -210,6 +212,7 @@ public partial class MainWindow : Window, IMainCommands
         RebuildFilterList();
         m_model.ExplorerCollection.Clear();
         Explorer.ClearSelection();
+        ApplyShowDontUploadToCloudAdornment(App.State.ActiveProfile.ShowDontUploadToCloudAdornmentInExplorer ?? true, false);
 
         if (App.State?.ActiveProfile?.DefaultFilterName != null)
         {
@@ -355,6 +358,21 @@ public partial class MainWindow : Window, IMainCommands
     {
         m_model.ItemSize = size;
         Explorer.SetExplorerItemSize(size);
+    }
+
+    public void SetShowDontUploadToCloudAdornment(bool show)
+    {
+        ApplyShowDontUploadToCloudAdornment(show, true);
+    }
+
+    private void ApplyShowDontUploadToCloudAdornment(bool show, bool writeSettings)
+    {
+        m_model.ShowDontUploadToCloudAdornment = show;
+        ItemAdorners.SetShowOfflineAdorner(show);
+        m_model.ExplorerCollection.RefreshOfflineAdorners();
+        App.State.ActiveProfile.ShowDontUploadToCloudAdornmentInExplorer = show;
+        if (writeSettings)
+            App.State.Settings.WriteSettings();
     }
 
     /*----------------------------------------------------------------------------

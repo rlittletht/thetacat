@@ -35,6 +35,7 @@ public class Profile
     public string? TimelineType;
     public string? TimelineOrder;
     public bool? ExpandMediaStacksInExplorers;
+    public bool? ShowDontUploadToCloudAdornmentInExplorer;
     public string? LastDownloadLocation;
     public bool? ReplaceFilesOnDownload;
     public bool? AppendMetadataOnDownload;
@@ -79,6 +80,7 @@ public class Profile
         ExplorerItemSize = basedOn.ExplorerItemSize;
         TimelineType = basedOn.TimelineType;
         ExpandMediaStacksInExplorers = basedOn.ExpandMediaStacksInExplorers;
+        ShowDontUploadToCloudAdornmentInExplorer = basedOn.ShowDontUploadToCloudAdornmentInExplorer;
         TimelineOrder = basedOn.TimelineOrder;
         _DerivativeCache = basedOn._DerivativeCache;
         LocalCatalogCache = basedOn.LocalCatalogCache;
