@@ -23,6 +23,7 @@ using Thetacat.TcSettings;
 using Thetacat.Types;
 using Thetacat.UI;
 using Thetacat.UI.Options;
+using Thetacat.UI.Input;
 using Thetacat.Util;
 
 namespace Thetacat.MainApp;
@@ -234,6 +235,22 @@ public partial class AppMenuBar : UserControl
     private void ChooseVirtualPathImportDateTimeline(object sender, RoutedEventArgs e)
     {
         m_commands?.SetTimelineType(TimelineType.VirtualPathImportDate);
+    }
+
+    private void ChooseVirtualLeafImportDateTimeline(object sender, RoutedEventArgs e)
+    {
+        int initialLeafCount = App.State.ActiveProfile.VirtualLeafImportDateLeafCount ?? 0;
+
+        if (!InputBox.FPrompt("Leaf nodes to include in virtual path sort (0 = all nodes)", initialLeafCount.ToString(), out string? inputLeafCount, m_commands?.Window))
+            return;
+
+        if (!int.TryParse(inputLeafCount, out int leafCount) || leafCount < 0)
+        {
+            MessageBox.Show("Please enter a non-negative integer value.");
+            return;
+        }
+
+        m_commands?.SetVirtualLeafImportDateTimeline(leafCount);
     }
 
     /*----------------------------------------------------------------------------

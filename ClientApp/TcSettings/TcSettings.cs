@@ -75,6 +75,7 @@ public class TcSettings
                             .AddElement("Timeline")
                             .AddAttribute("Type", (_, context) => context!.GetDictionaryValue<string, Profile>().TimelineType, (_, value, context) => context!.GetDictionaryValue<string, Profile>().TimelineType = value)
                             .AddAttribute("Order", (_, context) => context!.GetDictionaryValue<string, Profile>().TimelineOrder, (_, value, context) => context!.GetDictionaryValue<string, Profile>().TimelineOrder = value)
+                            .AddAttribute("VirtualLeafCount", (_, context) => (context!.GetDictionaryValue<string, Profile>().VirtualLeafImportDateLeafCount ?? 0).ToString(), (_, value, context) => context!.GetDictionaryValue<string, Profile>().VirtualLeafImportDateLeafCount = int.Parse(value))
                             .AddAttribute("ExpandStackItems", (_, context) => context!.GetDictionaryValue<string, Profile>().ExpandMediaStacksInExplorers?.ToString() ?? "false", (_, value, context) => context!.GetDictionaryValue<string, Profile>().ExpandMediaStacksInExplorers = bool.Parse(value))
                             .AddElement("MetatagMru")
                                 .AddChildElement("Tag", (_, context) => (string?)context?.RepeatKey, (_, value, context) => context!.RepeatKey = value ?? "")

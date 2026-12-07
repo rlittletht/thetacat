@@ -56,6 +56,8 @@
                           IsChecked="{Binding Path=ExplorerCollection.IsImportDateTimeline, Mode=OneWay}" />
                 <MenuItem Header="Virtual path + import date" IsCheckable="True" Click="ChooseVirtualPathImportDateTimeline"
                           IsChecked="{Binding Path=ExplorerCollection.IsVirtualPathImportDateTimeline, Mode=OneWay}" />
+                <MenuItem Header="Virtual leaf + import date" IsCheckable="True" Click="ChooseVirtualLeafImportDateTimeline"
+                          IsChecked="{Binding Path=ExplorerCollection.IsVirtualLeafImportDateTimeline, Mode=OneWay}" />
                 <MenuItem Header="DateAscending" IsCheckable="True" Click="ChooseAscending"
                           IsChecked="{Binding Path=ExplorerCollection.IsTimelineAscending, Mode=OneWay}" />
                 <MenuItem Header="DateDescending" IsCheckable="True" Click="ChooseDescending"

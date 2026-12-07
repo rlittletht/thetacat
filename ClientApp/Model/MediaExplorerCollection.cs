@@ -96,6 +96,7 @@ public class MediaExplorerCollection : INotifyPropertyChanged
                 OnPropertyChanged(nameof(IsMediaDateTimeline));
                 OnPropertyChanged(nameof(IsImportDateTimeline));
                 OnPropertyChanged(nameof(IsVirtualPathImportDateTimeline));
+                OnPropertyChanged(nameof(IsVirtualLeafImportDateTimeline));
             }
         }
     }
@@ -109,6 +110,7 @@ public class MediaExplorerCollection : INotifyPropertyChanged
     public bool IsMediaDateTimeline => TimelineType.Equals(TimelineType.MediaDate);
     public bool IsImportDateTimeline => TimelineType.Equals(TimelineType.ImportDate);
     public bool IsVirtualPathImportDateTimeline => TimelineType.Equals(TimelineType.VirtualPathImportDate);
+    public bool IsVirtualLeafImportDateTimeline => TimelineType.Equals(TimelineType.VirtualLeafImportDate);
     public bool IsTimelineAscending => TimelineOrder.Equals(TimelineOrder.DateAscending);
     public bool IsTimelineDescending => TimelineOrder.Equals(TimelineOrder.DateDescending);
 
@@ -884,6 +886,44 @@ public class MediaExplorerCollection : INotifyPropertyChanged
                 return;
             }
 
+            if (TimelineType.Equals(TimelineType.VirtualLeafImportDate))
+            {
+                int direction = TimelineOrder.Equals(TimelineOrder.DateDescending) ? -1 : 1;
+                int leafCount = App.State.ActiveProfile.VirtualLeafImportDateLeafCount ?? 0;
+
+                IComparer<MediaItem> mediaComparer = Comparer<MediaItem>.Create(
+                    (x, y) =>
+                    {
+                        string xPath = GetVirtualPathForLeafCountSort(x.VirtualPath, leafCount);
+                        string yPath = GetVirtualPathForLeafCountSort(y.VirtualPath, leafCount);
+
+                        int cmp = string.CompareOrdinal(xPath, yPath);
+                        if (cmp != 0)
+                            return cmp;
+
+                        DateTime xImport = GetLocalDateFromMedia(x, x.ImportDate);
+                        DateTime yImport = GetLocalDateFromMedia(y, y.ImportDate);
+                        cmp = xImport.CompareTo(yImport);
+
+                        if (cmp != 0)
+                            return cmp * direction;
+
+                        return 1;
+                    });
+
+                ImmutableSortedSet<MediaItem> sortedItems = collection.ToImmutableSortedSet(mediaComparer);
+                bool newSegment = true;
+
+                foreach (MediaItem item in sortedItems)
+                {
+                    AddToExplorerCollection(item, newSegment, "Virtual Leaf / Import Date");
+                    newSegment = false;
+                }
+
+                App.LogForApp(EventType.Information, $"Done building. {timer.Elapsed()}");
+                return;
+            }
+
             // build a group by date
             Dictionary<DateTime, ICollection<ItemShort>> dateGrouping = BuildDateGrouping(collection);
 
@@ -1036,6 +1076,18 @@ public class MediaExplorerCollection : INotifyPropertyChanged
             return GetLocalDateFromMedia(mediaItem, mediaItem.SpecifiedMediaDate);
 
         return GetLocalDateFromMedia(mediaItem, mediaItem.OriginalMediaDate);
+    }
+
+    private static string GetVirtualPathForLeafCountSort(string virtualPath, int leafCount)
+    {
+        if (leafCount <= 0)
+            return virtualPath;
+
+        string[] parts = virtualPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length <= leafCount)
+            return virtualPath;
+
+        return string.Join('/', parts[^leafCount..]);
     }
 
     public void SetDirtyState(bool dirty)

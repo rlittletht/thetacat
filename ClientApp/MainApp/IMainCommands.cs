@@ -20,6 +20,7 @@ public interface IMainCommands
     public void SetShowDontUploadToCloudAdornment(bool show);
     public void RebuildTimeline();
     public void SetTimelineType(TimelineType type);
+    public void SetVirtualLeafImportDateTimeline(int leafCount);
     public void SetTimelineOrder(TimelineOrder order);
     public void ChooseFilterOrCurrent(Filter? filter);
     public void EmptyTrash();

@@ -34,6 +34,7 @@ public class Profile
 
     public string? TimelineType;
     public string? TimelineOrder;
+    public int? VirtualLeafImportDateLeafCount;
     public bool? ExpandMediaStacksInExplorers;
     public bool? ShowDontUploadToCloudAdornmentInExplorer;
     public string? LastDownloadLocation;
@@ -79,6 +80,7 @@ public class Profile
         ShowAppLogOnStart = basedOn.ShowAppLogOnStart;
         ExplorerItemSize = basedOn.ExplorerItemSize;
         TimelineType = basedOn.TimelineType;
+        VirtualLeafImportDateLeafCount = basedOn.VirtualLeafImportDateLeafCount;
         ExpandMediaStacksInExplorers = basedOn.ExpandMediaStacksInExplorers;
         ShowDontUploadToCloudAdornmentInExplorer = basedOn.ShowDontUploadToCloudAdornmentInExplorer;
         TimelineOrder = basedOn.TimelineOrder;

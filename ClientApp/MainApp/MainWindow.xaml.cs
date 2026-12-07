@@ -402,6 +402,13 @@ public partial class MainWindow : Window, IMainCommands
         m_model.ExplorerCollection.SetTimelineType(type);
     }
 
+    public void SetVirtualLeafImportDateTimeline(int leafCount)
+    {
+        App.State.ActiveProfile.VirtualLeafImportDateLeafCount = leafCount;
+        App.State.Settings.WriteSettings();
+        m_model.ExplorerCollection.SetTimelineType(TimelineType.VirtualLeafImportDate);
+    }
+
     /*----------------------------------------------------------------------------
         %%Function: SetTimelineOrder
         %%Qualified: Thetacat.MainApp.MainWindow.SetTimelineOrder

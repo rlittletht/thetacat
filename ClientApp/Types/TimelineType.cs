@@ -7,12 +7,14 @@ public class TimelineType
     public static readonly TimelineType MediaDate = new TimelineType(s_MediaDateType);
     public static readonly TimelineType ImportDate = new TimelineType(s_ImportDateType);
     public static readonly TimelineType VirtualPathImportDate = new TimelineType(s_VirtualPathImportDateType);
+    public static readonly TimelineType VirtualLeafImportDate = new TimelineType(s_VirtualLeafImportDateType);
     public static readonly TimelineType None = new TimelineType(s_NoneType);
 
     public const int s_NoneType = 0;
     public const int s_MediaDateType = 1;
     public const int s_ImportDateType = 2;
     public const int s_VirtualPathImportDateType = 3;
+    public const int s_VirtualLeafImportDateType = 4;
 
     // NOTE: If you add a type here, you have to adjust ImportDateItem.Stacks[] to include an additional null
     private static readonly string[] s_timelineTypes =
@@ -20,7 +22,8 @@ public class TimelineType
         "none",
         "media-date",
         "import-date",
-        "virtual-path-import-date"
+        "virtual-path-import-date",
+        "virtual-leaf-import-date"
     };
 
     private readonly int m_type;
