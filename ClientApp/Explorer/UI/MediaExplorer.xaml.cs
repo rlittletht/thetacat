@@ -19,6 +19,7 @@ using Thetacat.Import;
 using Thetacat.ServiceClient;
 using System.Windows.Media;
 using MetadataExtractor;
+using Thetacat.Model.Client;
 using Thetacat.Model.Mediatags;
 using Thetacat.Triage;
 using Thetacat.UI.Input;
@@ -28,7 +29,7 @@ namespace Thetacat.Explorer;
 /// <summary>
 /// Interaction logic for MediaExplorer.xaml
 /// </summary>
-public partial class MediaExplorer : UserControl
+public partial class MediaExplorer : UserControl, IExplorerCommands
 {
     private MediaExplorerCollection? m_collection;
 
@@ -48,6 +49,7 @@ public partial class MediaExplorer : UserControl
         Model.ToggleTopOfStackItems = new ToggleTopOfStackCommand(_ToggleTopOfStackItems);
         Model.OpenItemsStack = new OpenItemsStackCommand(_OpenItemsStack);
         Model.ResetCacheItems = new ResetCacheItemsCommand(_ClearCacheItems);
+        Model.RescanMetadata = new RescanMetadataCommand(_RescanMetadata);
         Model.RotateItemsRight = new RotateItemsRightCommand(_RotateItemsRight);
         Model.MirrorItems = new MirrorItemsCommand(_MirrorItems);
         Model.SelectPanel = new SelectPanelCommand(m_selector._SelectPanel);
@@ -150,7 +152,7 @@ public partial class MediaExplorer : UserControl
 
         MediaItem mediaItem = App.State.Catalog.GetMediaFromId(context.MediaId);
 
-        MediaItemZoom zoom = new MediaItemZoom(mediaItem, GetNextItem, GetPreviousItem, SyncCatalog, m_nextZoomVectorClockBase);
+        MediaItemZoom zoom = new MediaItemZoom(mediaItem, GetNextItem, GetPreviousItem, SyncCatalog, m_nextZoomVectorClockBase, this);
         m_nextZoomVectorClockBase += s_zoomVectorClockRange;
 
         App.State.WindowManager.AddZoom(zoom);
@@ -303,6 +305,23 @@ public partial class MediaExplorer : UserControl
         explorerItem.TileImage = null;
         App.State.PreviewImageCache.ResetImageForKey(item.ID);
         App.State.ImageCache.ResetImageForKey(item.ID);
+        App.State.TriageCache.ResetImageForKey(item.ID);
+        App.State.HighFidelityCache.ResetImageForKey(item.ID);
+    }
+
+    private void _RescanMetadata(MediaExplorerItem? context)
+    {
+        foreach (MediaExplorerItem explorerItem in m_selector.SelectedItems)
+        {
+            MediaItem item = App.State.Catalog.GetMediaFromId(explorerItem.MediaId);
+
+            string? path = App.State.Cache.TryGetCachedFullPath(item.ID);
+
+            if (path == null)
+                continue;
+
+            item.SetMediaTagsFromFileMetadata(App.State.MetatagSchema, path);
+        }
     }
 
     private void _ClearCacheItems(MediaExplorerItem? context)
@@ -326,6 +345,63 @@ public partial class MediaExplorer : UserControl
         }
 
         MediaExplorerCollection.QueuePreviewImageCacheLoadForMediaItems(itemsToQueue);
+    }
+
+    public void ApplyTransformationChanges(MediaItem item, Transformations baseTransformations, Transformations targetTransformations)
+    {
+        bool fNeedCacheReload = false;
+
+        try
+        {
+            baseTransformations.EnumerateDifferences(
+                targetTransformations,
+                (guid, hasLeft, left, hasRight, right) =>
+                {
+                    // Apply the differences to the item
+                    if (guid == Transformations.s_mirrorTransform)
+                    {
+                        item.TransformMirror = hasRight;
+                    }
+                    else if (guid == Transformations.s_rotateTransform)
+                    {
+                        item.TransformRotate = hasRight ? (int?)((int.Parse(right ?? "0"))) : null;
+                    }
+                    else if (guid == Transformations.s_gammaTransform)
+                    {
+                        double newGamma = ((double.Parse(right ?? "1.0")));
+
+                        // don't add a default gamma value and don't require a cache reload
+                        if (!hasLeft && hasRight && (Math.Abs(newGamma - 1.0) < 0.0001))
+                            return true;
+
+                        item.TransformGamma = hasRight ? newGamma : null;
+                    }
+
+                    fNeedCacheReload = true;
+                    return true;
+                });
+
+            if (fNeedCacheReload)
+            {
+                if (m_collection != null && m_collection.TryGetExplorerItem(item.ID, out MediaExplorerItem? explorerItem) && explorerItem != null)
+                {
+                    UnloadItemCaches(explorerItem);
+                }
+                else
+                {
+                    App.State.PreviewImageCache.ResetImageForKey(item.ID);
+                    App.State.ImageCache.ResetImageForKey(item.ID);
+                    App.State.HighFidelityCache.ResetImageForKey(item.ID);
+                    App.State.TriageCache.ResetImageForKey(item.ID);
+                }
+
+                MediaExplorerCollection.QueuePreviewImageCacheLoadForMediaItems(new List<MediaItem> { item });
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not apply gamma correction for item: {item.ID}: {item.VirtualPath}: {ex}");
+        }
     }
 
     private void _RotateItemsRight(MediaExplorerItem? context)

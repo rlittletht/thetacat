@@ -35,6 +35,10 @@
                       IsChecked="{Binding Path=IsQuickFilterPanelVisible, Mode=OneWay}" />
             <Separator />
             <MenuItem Header="Show _Cache Info" Click="ShowCacheInfo" />
+            <MenuItem Header="Show &quot;don&apos;t upload to cloud&quot; adornment"
+                      IsCheckable="True"
+                      Click="ToggleDontUploadToCloudAdornment"
+                      IsChecked="{Binding Path=ShowDontUploadToCloudAdornment, Mode=OneWay}" />
             <MenuItem Header="_Preview size">
                 <MenuItem Header="ExtraLarge" Click="SelectExtraLargePreview"
                           IsChecked="{Binding Path=IsExtraLargePreview, Mode=OneWay}" />
@@ -50,6 +54,10 @@
                           IsChecked="{Binding Path=ExplorerCollection.IsMediaDateTimeline, Mode=OneWay}" />
                 <MenuItem Header="Import date" IsCheckable="True" Click="ChooseImportDateTimeline"
                           IsChecked="{Binding Path=ExplorerCollection.IsImportDateTimeline, Mode=OneWay}" />
+                <MenuItem Header="Virtual path + import date" IsCheckable="True" Click="ChooseVirtualPathImportDateTimeline"
+                          IsChecked="{Binding Path=ExplorerCollection.IsVirtualPathImportDateTimeline, Mode=OneWay}" />
+                <MenuItem Header="Virtual leaf + import date" IsCheckable="True" Click="ChooseVirtualLeafImportDateTimeline"
+                          IsChecked="{Binding Path=ExplorerCollection.IsVirtualLeafImportDateTimeline, Mode=OneWay}" />
                 <MenuItem Header="DateAscending" IsCheckable="True" Click="ChooseAscending"
                           IsChecked="{Binding Path=ExplorerCollection.IsTimelineAscending, Mode=OneWay}" />
                 <MenuItem Header="DateDescending" IsCheckable="True" Click="ChooseDescending"

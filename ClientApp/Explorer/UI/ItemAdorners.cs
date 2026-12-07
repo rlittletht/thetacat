@@ -8,6 +8,8 @@ namespace Thetacat.Explorer.UI;
 
 public class ItemAdorners
 {
+    private static bool s_showOfflineAdorner = true;
+
     private Visibility m_topOfStackAdornerVisibility = Visibility.Collapsed;
     private Visibility m_notTopOfStackAdornerVisibility = Visibility.Collapsed;
     private bool m_isTopOfStack = false;
@@ -19,6 +21,18 @@ public class ItemAdorners
     private bool m_isOffline;
     private Visibility m_offlineAdornerVisibility;
     private Visibility m_pendingUploadAdornerVisibility;
+
+    public static bool ShowOfflineAdorner => s_showOfflineAdorner;
+
+    public static void SetShowOfflineAdorner(bool show)
+    {
+        s_showOfflineAdorner = show;
+    }
+
+    private void UpdateOfflineAdornerVisibility()
+    {
+        OfflineAdornerVisibility = m_isOffline && s_showOfflineAdorner ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     public bool IsUploadPending
     {
@@ -52,7 +66,7 @@ public class ItemAdorners
         set
         {
             SetField(ref m_isOffline, value);
-            OfflineAdornerVisibility = m_isOffline ? Visibility.Visible : Visibility.Collapsed;
+            UpdateOfflineAdornerVisibility();
         }
     }
 

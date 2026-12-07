@@ -16,6 +16,7 @@ public class MainWindowModel: INotifyPropertyChanged
     private Profile? m_currentProfile;
     private ExplorerItemSize m_itemSize = ExplorerItemSize.Medium;
     private bool m_isQuickFilterPanelVisible = false;
+    private bool m_showDontUploadToCloudAdornment = true;
     
     public MediaExplorerCollection ExplorerCollection { get; } = new(14.0);
     public ObservableCollection<Filter> AvailableFilters { get; } = new ();
@@ -30,6 +31,12 @@ public class MainWindowModel: INotifyPropertyChanged
     {
         get => m_isQuickFilterPanelVisible;
         set => SetField(ref m_isQuickFilterPanelVisible, value);
+    }
+
+    public bool ShowDontUploadToCloudAdornment
+    {
+        get => m_showDontUploadToCloudAdornment;
+        set => SetField(ref m_showDontUploadToCloudAdornment, value);
     }
 
     public ExplorerItemSize ItemSize

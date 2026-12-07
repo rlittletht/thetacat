@@ -42,10 +42,13 @@ public class Derivatives
 
     private readonly object m_lock = new Object();
 
-    public void AddDerivative(DerivativeItem item)
+    public bool AddDerivative(DerivativeItem item)
     {
         lock (m_lock)
         {
+            if (TryGetMatchingDerivativeItemNoLock(item) != null)
+                return false;
+            
             List<DerivativeItem> items = ListSupport.AddItemToMappedList(m_mediaDerivatives, item.MediaId, item);
             List<DerivativeItem> mimeList = ListSupport.AddItemToMappedMapList(m_mediaFormatDerivatives, item.MediaId, item.MimeType, item);
 
@@ -54,6 +57,8 @@ public class Derivatives
                 item.MediaId,
                 item.ScaleFactor,
                 item);
+
+            return true;
         }
     }
 
@@ -69,25 +74,34 @@ public class Derivatives
         return new DerivativeItem(item.MediaKey, "image/jpeg", scale, item.TransformationsKey, item.Image, item.MD5, false);
     }
 
-    public DerivativeItem GetMatchingDerivativeItem(DerivativeItem match)
+    private DerivativeItem? TryGetMatchingDerivativeItemNoLock(DerivativeItem match, bool onlyQueuedForSave = false)
+    {
+        if (!m_mediaDerivatives.TryGetValue(match.MediaId, out List<DerivativeItem>? items))
+            return null;
+
+        foreach (DerivativeItem item in items)
+        {
+            if ((!onlyQueuedForSave || item.IsSaveQueued)
+                && item.TransformationsKey == match.TransformationsKey
+                && Math.Abs(item.ScaleFactor - match.ScaleFactor) < 0.0001
+                && item.MimeType == match.MimeType)
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+    
+    public DerivativeItem GetMatchingDerivativeItemQueuedForSave(DerivativeItem match)
     {
         lock (m_lock)
         {
-            if (!m_mediaDerivatives.TryGetValue(match.MediaId, out List<DerivativeItem>? items))
+            DerivativeItem? item = TryGetMatchingDerivativeItemNoLock(match, true/*onlyQueuedForSave*/);
+            if (item == null)
                 throw new CatExceptionInternalFailure("can't find matching derivative item");
 
-            foreach (DerivativeItem item in items)
-            {
-                if (item.IsSaveQueued
-                    && item.TransformationsKey == match.TransformationsKey
-                    && Math.Abs(item.ScaleFactor - match.ScaleFactor) < 0.0001
-                    && item.MimeType == match.MimeType)
-                {
-                    return item;
-                }
-            }
-
-            throw new CatExceptionInternalFailure("can't find matching derivative item");
+            return item;
         }
     }
 
@@ -410,8 +424,8 @@ public class Derivatives
     {
         DerivativeItem item = CreateDerivativeItemForWork(work);
 
-        App.State.Derivatives.AddDerivative(item);
-        m_derivativeWorkPipeline?.Producer.QueueRecord(work);
+        if (App.State.Derivatives.AddDerivative(item))
+            m_derivativeWorkPipeline?.Producer.QueueRecord(work);
     }
 
     public void QueueSaveResampledImage(MediaItem item, string md5, Transformations transformations, BitmapSource resampledImage, double requestedScaleFactor, OnDerivativeWorkCompleteDelegate? onDerivativeWorkComplete)
@@ -568,7 +582,7 @@ public class Derivatives
             {
                 SaveBitmapSourceDerivativeToFile(item.Image, destination.Local, quality);
 
-                DerivativeItem match = GetMatchingDerivativeItem(derivative);
+                DerivativeItem match = GetMatchingDerivativeItemQueuedForSave(derivative);
                 // this is no longer pending save
                 match.Path = destination;
                 
@@ -576,7 +590,7 @@ public class Derivatives
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Can't save derivate item {destination}: {ex.Message}");
+                // MessageBox.Show($"Can't save derivate item {destination}: {ex.Message}");
             }
         }
     }

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics.Eventing.Reader;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -25,6 +26,7 @@ using Thetacat.Util;
 using Thetacat.Metatags.Model;
 using Thetacat.Model.ImageCaching;
 using System.Diagnostics.CodeAnalysis;
+using BitMiracle.LibTiff.Classic;
 using Thetacat.Model.Mediatags;
 
 namespace Thetacat.Model;
@@ -46,7 +48,7 @@ public class MediaItem : INotifyPropertyChanged
     public bool UseDeprecatedTagIds = false;
 
     public override string ToString() => $"{VirtualPath} ({ID})";
-    
+
     public MediaItem(bool useDeprecatedTagIds)
     {
         m_working = new MediaItemData();
@@ -343,7 +345,9 @@ public class MediaItem : INotifyPropertyChanged
         }
         set
         {
-            MediaTag tag = new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_DateSpecified : BuiltinTags_Current.s_DateSpecified, value?.ToUniversalTime().ToString("u"));
+            MediaTag tag = new MediaTag(
+                UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_DateSpecified : BuiltinTags_Current.s_DateSpecified,
+                value?.ToUniversalTime().ToString("u"));
             FAddOrUpdateMediaTag(tag, true);
             OnPropertyChanged(nameof(SpecifiedMediaDate));
         }
@@ -353,14 +357,18 @@ public class MediaItem : INotifyPropertyChanged
     {
         get
         {
-            if (Tags.TryGetValue(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_OriginalMediaDateID : BuiltinTags_Current.s_OriginalMediaDateID, out MediaTag? tag))
+            if (Tags.TryGetValue(
+                    UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_OriginalMediaDateID : BuiltinTags_Current.s_OriginalMediaDateID,
+                    out MediaTag? tag))
                 return tag.Value == null ? null : DateTime.Parse(tag.Value);
 
             return null;
         }
         set
         {
-            MediaTag tag = new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_OriginalMediaDate : BuiltinTags_Current.s_OriginalMediaDate, value?.ToUniversalTime().ToString("u"));
+            MediaTag tag = new MediaTag(
+                UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_OriginalMediaDate : BuiltinTags_Current.s_OriginalMediaDate,
+                value?.ToUniversalTime().ToString("u"));
             FAddOrUpdateMediaTag(tag, true);
             OnPropertyChanged(nameof(OriginalMediaDate));
         }
@@ -377,7 +385,9 @@ public class MediaItem : INotifyPropertyChanged
         }
         set
         {
-            MediaTag tag = new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_ImportDate : BuiltinTags_Current.s_ImportDate, value?.ToUniversalTime().ToString("u"));
+            MediaTag tag = new MediaTag(
+                UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_ImportDate : BuiltinTags_Current.s_ImportDate,
+                value?.ToUniversalTime().ToString("u"));
             FAddOrUpdateMediaTag(tag, true);
             OnPropertyChanged(nameof(ImportDate));
         }
@@ -415,6 +425,21 @@ public class MediaItem : INotifyPropertyChanged
         OnPropertyChanged(propertyName);
     }
 
+    private void SetBuiltinTagValue(Metatag metatag, double? value, [CallerMemberName] string? propertyName = null)
+    {
+        if (value != null)
+        {
+            MediaTag tag = new MediaTag(metatag, value.Value.ToString(CultureInfo.InvariantCulture));
+            FAddOrUpdateMediaTag(tag, true);
+        }
+        else
+        {
+            FRemoveMediaTag(metatag.ID);
+        }
+
+        OnPropertyChanged(propertyName);
+    }
+
     private void SetBuiltinTagValue<T>(Metatag metatag, T? value, [CallerMemberName] string? propertyName = null)
         where T : struct
     {
@@ -435,6 +460,14 @@ public class MediaItem : INotifyPropertyChanged
     {
         get => GetBuiltinTagValue(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformRotate : BuiltinTags_Current.s_TransformRotate, int.Parse);
         set => SetBuiltinTagValue(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformRotate : BuiltinTags_Current.s_TransformRotate, value);
+    }
+
+    public double? TransformGamma
+    {
+        get => GetBuiltinTagValue(
+            UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformGamma : BuiltinTags_Current.s_TransformGamma,
+            value => double.Parse(value, CultureInfo.InvariantCulture));
+        set => SetBuiltinTagValue(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_TransformGamma : BuiltinTags_Current.s_TransformGamma, value);
     }
 
     public bool IsTrashItem
@@ -710,6 +743,10 @@ public class MediaItem : INotifyPropertyChanged
                     {
                         App.LogForApp(EventType.Verbose, $"Different metatag value for {key}: {oldMediaTag.Value} != {tag.Value}");
                         log?.Add($"Different metatag value for {key}: {oldMediaTag.Value} != {tag.Value}");
+                        
+                        // don't allow the override to happen. also signal we made no change
+                        identicalExisting = true;
+                        return oldMediaTag;
                     }
 
                     oldMediaTag.Value = tag.Value;
@@ -804,6 +841,11 @@ public class MediaItem : INotifyPropertyChanged
         return null;
     }
 
+    private int GetTiffInt(Tiff tiff, TiffTag tag, int defaultValue)
+    {
+        return tiff.GetField(tag)?[0].ToInt() ?? defaultValue;
+    }
+    
     /*----------------------------------------------------------------------------
         %%Function: SetMediaTagsFromFileMetadata
         %%Qualified: Thetacat.Model.MediaItem.SetMediaTagsFromFileMetadata
@@ -817,8 +859,10 @@ public class MediaItem : INotifyPropertyChanged
 
         string file = localFilePath;
         bool allowSubifdOverrideIfd = file.ToLowerInvariant().EndsWith(".nef");
+//        bool deepTiffScan = file.ToLowerInvariant().EndsWith(".tif") || file.ToLowerInvariant().EndsWith(".tiff");
 
-        // load exif and other data from this item.
+
+            // load exif and other data from this item.
 
 //        if (MimeType == MimeTypesMap.GetMimeType("test.jp2"))
 //        {
@@ -829,16 +873,42 @@ public class MediaItem : INotifyPropertyChanged
 //            MessageBox.Show($"num: {img.")
 //        }
 //        else
-        {
-            IEnumerable<MetadataExtractor.Directory> directories = ImageMetadataReader.ReadMetadata(file);
-
-            this.MD5 = CalculateMD5Hash(file);
-
-            foreach (MetadataExtractor.Directory directory in directories)
             {
-                PopulateMediaTagsFromMetadataDirectory(metatagSchema, null, directory, MetatagStandards.Standard.Unknown, allowSubifdOverrideIfd, log);
+                IEnumerable<MetadataExtractor.Directory> directories = ImageMetadataReader.ReadMetadata(file);
+
+                this.MD5 = CalculateMD5Hash(file);
+
+                foreach (MetadataExtractor.Directory directory in directories)
+                {
+                    PopulateMediaTagsFromMetadataDirectory(metatagSchema, null, directory, MetatagStandards.Standard.Unknown, allowSubifdOverrideIfd, log);
+                }
             }
-        }
+
+//        if (deepTiffScan)
+//        {
+//            // scan for TIFF
+//            using Tiff tiff = Tiff.Open(file, "r");
+//
+//            do
+//            {
+//                FieldValue[]? icc = tiff.GetField(TiffTag.ICCPROFILE);
+//                FieldValue[]? transfer = tiff.GetField(TiffTag.TRANSFERFUNCTION);
+//
+//                if (icc != null)
+//                {
+//                    int length = icc[0].ToInt();
+//                    byte[] profile = icc[1].ToByteArray();
+//                    
+//                    File.WriteAllBytes($"c:\\temp\\icc_profile_{Guid.NewGuid()}.icc", profile.AsSpan(0, length).ToArray());
+//                }
+//                int width = GetTiffInt(tiff, TiffTag.IMAGEWIDTH, -1);
+//                int height = GetTiffInt(tiff, TiffTag.IMAGELENGTH, -1);
+//                int subfileType = GetTiffInt(tiff, TiffTag.SUBFILETYPE, 0);
+//                int samplesPerPixel = GetTiffInt(tiff, TiffTag.SAMPLESPERPIXEL, -1);
+//                int bitsPerSample = GetTiffInt(tiff, TiffTag.BITSPERSAMPLE, -1);
+//                Photometric photometric = (Photometric)(GetTiffInt(tiff, TiffTag.PHOTOMETRIC, -1));
+//            } while (tiff.ReadDirectory());
+//        }
 
         metatagSchema.EnsureBuiltinMetatagsDefined();
 
@@ -846,11 +916,19 @@ public class MediaItem : INotifyPropertyChanged
         Tuple<int, int>? widthHeight = FindWidthHeightFromMediaTags(metatagSchema);
         if (widthHeight != null)
         {
-            FAddOrUpdateMediaTag(new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_Width : BuiltinTags_Current.s_Width, widthHeight.Item1.ToString()), true);
-            FAddOrUpdateMediaTag(new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_Height : BuiltinTags_Current.s_Height, widthHeight.Item2.ToString()), true);
+            FAddOrUpdateMediaTag(
+                new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_Width : BuiltinTags_Current.s_Width, widthHeight.Item1.ToString()),
+                true);
+            FAddOrUpdateMediaTag(
+                new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_Height : BuiltinTags_Current.s_Height, widthHeight.Item2.ToString()),
+                true);
         }
 
-        FAddOrUpdateMediaTag(new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_ImportDate : BuiltinTags_Current.s_ImportDate, DateTime.Now.ToUniversalTime().ToString("u")), true);
+        FAddOrUpdateMediaTag(
+            new MediaTag(
+                UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_ImportDate : BuiltinTags_Current.s_ImportDate,
+                DateTime.Now.ToUniversalTime().ToString("u")),
+            true);
 
         string? dateTimeString =
             TryGetMediaTagValueFromStandardAndType(
@@ -879,7 +957,9 @@ public class MediaItem : INotifyPropertyChanged
 
         dateTimeString ??= File.GetCreationTime(file).ToUniversalTime().ToString("u");
 
-        FAddOrUpdateMediaTag(new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_OriginalMediaDate : BuiltinTags_Current.s_OriginalMediaDate, dateTimeString), true);
+        FAddOrUpdateMediaTag(
+            new MediaTag(UseDeprecatedTagIds ? BuiltinTags_Deprecated.s_OriginalMediaDate : BuiltinTags_Current.s_OriginalMediaDate, dateTimeString),
+            true);
 
         return log;
     }

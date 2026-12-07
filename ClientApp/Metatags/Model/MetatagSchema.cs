@@ -13,7 +13,7 @@ public class MetatagSchema
     public event EventHandler<DirtyItemEventArgs<bool>>? OnItemDirtied;
     private readonly MetatagSchemaDefinition m_schemaWorking = new MetatagSchemaDefinition();
     private MetatagSchemaDefinition? m_schemaBase;
-  
+
     public MetatagTree WorkingTree => m_schemaWorking.Tree;
     public IEnumerable<Metatag> MetatagsWorking => m_schemaWorking.Metatags;
     public int MetatagCount => m_schemaWorking.Count;
@@ -422,7 +422,7 @@ public class MetatagSchema
         (unlike ReadNewBaseFromService() which doesn't ensure builtin tags)
 
         if we are loading a base schema from the server, we don't want to ensure
-        builtin tags are defined -- that would make us think we don't have to 
+        builtin tags are defined -- that would make us think we don't have to
         add them to the server
     ----------------------------------------------------------------------------*/
     public void ReplaceFromService(ServiceMetatagSchema serviceMetatagSchema, bool dontEnsureBuiltin = false)
@@ -617,5 +617,18 @@ public class MetatagSchema
         m_schemaBase = null;
         m_schemaWorking.Reset();
         TriggerItemDirtied(false);
+    }
+
+    public static Metatag CreateLocalMetatag(Guid metatagId)
+    {
+        return new Metatag()
+               {
+                   Description = $"Unknown metatag ${metatagId}",
+                   ID = metatagId,
+                   LocalOnly = true,
+                   Name = $"__${metatagId}",
+                   Parent = null,
+                   Standard = "unknown"
+               };
     }
 }

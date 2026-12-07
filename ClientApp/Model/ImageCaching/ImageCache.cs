@@ -16,6 +16,7 @@ using Thetacat.Model.Client;
 using Thetacat.Types;
 using Path = System.IO.Path;
 using System.Security.Cryptography;
+using Thetacat.BmpExtensions;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 using Point = System.Windows.Point;
@@ -311,11 +312,19 @@ public class ImageCache
                 Transform transform = new ScaleTransform(-1.0, 1.0, 0.0, 0.0);
                 current = new TransformedBitmap(current, transform);
             }
+            else if (transformation.Key == Transformations.s_gammaTransform)
+            {
+                if (transformation.Value != null &&
+                    double.TryParse(transformation.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double gammaValue))
+                {
+                    current = current.ApplyGamma(gammaValue);
+                    current.Freeze();
+                }
+            }
         }
 
         return current;
     }
-
 
     private BitmapSource LoadBitmapFromPath(string path, Transformations transformations, int? scaleWidth)
     {

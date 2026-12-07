@@ -35,6 +35,7 @@ using Thetacat.Model;
 using Thetacat.Repair;
 using Thetacat.ServiceClient;
 using Thetacat.TcSettings;
+using Thetacat.Explorer.UI;
 using FlowDirection = System.Windows.FlowDirection;
 using Thetacat.Model.Caching;
 
@@ -79,6 +80,7 @@ public partial class MainWindow : Window, IMainCommands
         m_model.ItemSize = App.State.ActiveProfile.ExplorerItemSize ?? ExplorerItemSize.Medium;
         Explorer.SetExplorerItemSize(m_model.ItemSize);
         m_model.ExplorerCollection.SetExpandMediaStacks(App.State.ActiveProfile.ExpandMediaStacksInExplorers ?? false);
+        ApplyShowDontUploadToCloudAdornment(App.State.ActiveProfile.ShowDontUploadToCloudAdornmentInExplorer ?? true, false);
 
         // we have to load the catalog AND the pending upload list
         // we also have to confirm that all the items int he pending
@@ -210,6 +212,7 @@ public partial class MainWindow : Window, IMainCommands
         RebuildFilterList();
         m_model.ExplorerCollection.Clear();
         Explorer.ClearSelection();
+        ApplyShowDontUploadToCloudAdornment(App.State.ActiveProfile.ShowDontUploadToCloudAdornmentInExplorer ?? true, false);
 
         if (App.State?.ActiveProfile?.DefaultFilterName != null)
         {
@@ -341,7 +344,7 @@ public partial class MainWindow : Window, IMainCommands
     void RebuildFilterList()
     {
         m_model.AvailableFilters.Clear();
-        foreach(Filter filter in App.State.Filters)
+        foreach (Filter filter in App.State.Filters)
         {
             m_model.AvailableFilters.Add(filter);
         }
@@ -355,6 +358,21 @@ public partial class MainWindow : Window, IMainCommands
     {
         m_model.ItemSize = size;
         Explorer.SetExplorerItemSize(size);
+    }
+
+    public void SetShowDontUploadToCloudAdornment(bool show)
+    {
+        ApplyShowDontUploadToCloudAdornment(show, true);
+    }
+
+    private void ApplyShowDontUploadToCloudAdornment(bool show, bool writeSettings)
+    {
+        m_model.ShowDontUploadToCloudAdornment = show;
+        ItemAdorners.SetShowOfflineAdorner(show);
+        m_model.ExplorerCollection.RefreshOfflineAdorners();
+        App.State.ActiveProfile.ShowDontUploadToCloudAdornmentInExplorer = show;
+        if (writeSettings)
+            App.State.Settings.WriteSettings();
     }
 
     /*----------------------------------------------------------------------------
@@ -382,6 +400,13 @@ public partial class MainWindow : Window, IMainCommands
     public void SetTimelineType(TimelineType type)
     {
         m_model.ExplorerCollection.SetTimelineType(type);
+    }
+
+    public void SetVirtualLeafImportDateTimeline(int leafCount)
+    {
+        App.State.ActiveProfile.VirtualLeafImportDateLeafCount = leafCount;
+        App.State.Settings.WriteSettings();
+        m_model.ExplorerCollection.SetTimelineType(TimelineType.VirtualLeafImportDate);
     }
 
     /*----------------------------------------------------------------------------
@@ -417,7 +442,6 @@ public partial class MainWindow : Window, IMainCommands
                 selectedName = "Temporary";
             else
                 selectedName = filter.Definition.FilterName;
-
         }
 
         // regardless, rebuild from the settings (they might night be applying a new filter, but they
@@ -449,6 +473,27 @@ public partial class MainWindow : Window, IMainCommands
 
         // and lastly, make sure they all get a new vector clock
         App.State.Catalog.UpdateDeletedMediaWithNoClockAndIncrementVectorClock(App.State.ActiveProfile.CatalogID);
+    }
+
+
+    public void ImportMedia()
+    {
+        if (m_model.IsDirty)
+        {
+            DialogResult result = MessageBox.Show(
+                "The main catalog or schema is dirty. You must commit these changes before importing. Do you want to save changes now?",
+                "Save Changes",
+                MessageBoxButtons.YesNo);
+
+            if (result != System.Windows.Forms.DialogResult.Yes)
+                return;
+
+            App.State.Catalog.PushPendingChanges(App.State.ActiveProfile.CatalogID);
+            App.State.MetatagSchema.UpdateServer(App.State.ActiveProfile.CatalogID);
+        }
+
+        MediaImporter.LaunchImporter(this);
+        RebuildTimeline();
     }
 
 #endregion
@@ -572,7 +617,7 @@ public partial class MainWindow : Window, IMainCommands
         }
         catch (Exception ex)
         {
-            ThreadContext.InvokeOnUiThread(()=> MessageBox.Show($"Exception: {ex.Message}", "Failed to connect", MessageBoxButtons.OK, MessageBoxIcon.Error));
+            ThreadContext.InvokeOnUiThread(() => MessageBox.Show($"Exception: {ex.Message}", "Failed to connect", MessageBoxButtons.OK, MessageBoxIcon.Error));
         }
         finally
         {

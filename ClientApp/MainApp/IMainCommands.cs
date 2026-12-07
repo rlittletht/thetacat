@@ -17,10 +17,12 @@ public interface IMainCommands
     public void ToggleAsyncLog();
     public void ToggleAppLog();
     public void SetPreviewSize(ExplorerItemSize size);
+    public void SetShowDontUploadToCloudAdornment(bool show);
     public void RebuildTimeline();
     public void SetTimelineType(TimelineType type);
+    public void SetVirtualLeafImportDateTimeline(int leafCount);
     public void SetTimelineOrder(TimelineOrder order);
     public void ChooseFilterOrCurrent(Filter? filter);
     public void EmptyTrash();
-
+    public void ImportMedia();
 }

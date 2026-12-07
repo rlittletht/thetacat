@@ -34,10 +34,13 @@ public class Profile
 
     public string? TimelineType;
     public string? TimelineOrder;
+    public int? VirtualLeafImportDateLeafCount;
     public bool? ExpandMediaStacksInExplorers;
+    public bool? ShowDontUploadToCloudAdornmentInExplorer;
     public string? LastDownloadLocation;
     public bool? ReplaceFilesOnDownload;
     public bool? AppendMetadataOnDownload;
+    public bool? AppendTransformsOnDownload;
     public string? DownloadFilenameType;
     public bool? DownloadFilesForTriage;
     
@@ -77,13 +80,16 @@ public class Profile
         ShowAppLogOnStart = basedOn.ShowAppLogOnStart;
         ExplorerItemSize = basedOn.ExplorerItemSize;
         TimelineType = basedOn.TimelineType;
+        VirtualLeafImportDateLeafCount = basedOn.VirtualLeafImportDateLeafCount;
         ExpandMediaStacksInExplorers = basedOn.ExpandMediaStacksInExplorers;
+        ShowDontUploadToCloudAdornmentInExplorer = basedOn.ShowDontUploadToCloudAdornmentInExplorer;
         TimelineOrder = basedOn.TimelineOrder;
         _DerivativeCache = basedOn._DerivativeCache;
         LocalCatalogCache = basedOn.LocalCatalogCache;
         LastDownloadLocation = basedOn.LastDownloadLocation;
         ReplaceFilesOnDownload = basedOn.ReplaceFilesOnDownload;
         AppendMetadataOnDownload = basedOn.AppendMetadataOnDownload;
+        AppendTransformsOnDownload = basedOn.AppendTransformsOnDownload;
         DownloadFilenameType = basedOn.DownloadFilenameType;
         DownloadFilesForTriage = basedOn.DownloadFilesForTriage;
     }

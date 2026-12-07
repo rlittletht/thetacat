@@ -117,8 +117,19 @@ namespace Thetacat.Explorer.UI
 
             InitialTagPickerPopup.IsOpen = false;
         }
+
+        public struct SelectedOptions
+        {
+            public string? Directory;
+            public bool Triage;
+            public bool ReplaceExisting;
+            public bool AppendUserMetadata;
+            public bool AppendTransforms;
+            public DownloadFilenameType FilenameType;
+            public List<Metatag> MetadataToExport;
+        }
         
-        public static bool FPrompt(Window? parent, out string? directory, out bool triage, out bool replaceExisting, out bool appendMetadata, out DownloadFilenameType filenameType, out List<Metatag> metadataToExport)
+        public static bool FPrompt(Window? parent, out SelectedOptions selectedOptions)
         {
             DownloadMedia download = new DownloadMedia();
 
@@ -130,45 +141,46 @@ namespace Thetacat.Explorer.UI
             download._Model.DownloadTo = lastLocation;
             download._Model.ReplaceExisting = App.State.ActiveProfile.ReplaceFilesOnDownload ?? false;
             download._Model.Triage = App.State.ActiveProfile.DownloadFilesForTriage ?? false;
-            download._Model.AppendMetadata = App.State.ActiveProfile.AppendMetadataOnDownload ?? false;
+            download._Model.AppendUserMetadata = App.State.ActiveProfile.AppendMetadataOnDownload ?? false;
+            download._Model.AppendTransforms = App.State.ActiveProfile.AppendTransformsOnDownload ?? false;
 
             string filenameTypeString = App.State.ActiveProfile.DownloadFilenameType ?? "Leaf Only";
 
             download._Model.FilenameType = download._Model.GetFilenameTypeForDisplayString(filenameTypeString);
 
             download.Owner = parent;
+            selectedOptions = new SelectedOptions();
+
             if (download.ShowDialog() ?? false)
             {
-                directory = download._Model.DownloadTo;
-                triage = download._Model.Triage;
-                replaceExisting = download._Model.ReplaceExisting;
-                appendMetadata = download._Model.AppendMetadata;
-                filenameType = download._Model.FilenameType?.Value ?? DownloadFilenameType.LeafOnly;
+                selectedOptions.Directory = download._Model.DownloadTo;
+                selectedOptions.Triage = download._Model.Triage;
+                selectedOptions.ReplaceExisting = download._Model.ReplaceExisting;
+                selectedOptions.AppendUserMetadata = download._Model.AppendUserMetadata;
+                selectedOptions.AppendTransforms = download._Model.AppendTransforms;
+                selectedOptions.FilenameType = download._Model.FilenameType?.Value ?? DownloadFilenameType.LeafOnly;
                 App.State.ActiveProfile.DownloadFilenameType = download._Model.FilenameType?.DisplayName;
                 App.State.ActiveProfile.ReplaceFilesOnDownload = download._Model.ReplaceExisting;
                 App.State.ActiveProfile.DownloadFilesForTriage = download._Model.Triage;
                 App.State.ActiveProfile.LastDownloadLocation = download._Model.DownloadTo;
-                App.State.ActiveProfile.AppendMetadataOnDownload = download._Model.AppendMetadata;
+                App.State.ActiveProfile.AppendMetadataOnDownload = download._Model.AppendUserMetadata;
+                App.State.ActiveProfile.AppendTransformsOnDownload = download._Model.AppendTransforms;
                 
                 App.State.Settings.WriteSettings();
 
-                metadataToExport = new();
+                selectedOptions.MetadataToExport = new();
                 
                 foreach(FilterModelMetatagItem item in download._Model.InitialTags)
                 {
-                    metadataToExport.Add(item.Metatag);
+                    selectedOptions.MetadataToExport.Add(item.Metatag);
                 }
                 
                 return true;
             }
             else
             {
-                directory = null;
-                triage = false;
-                replaceExisting = false;
-                appendMetadata = false;
-                filenameType = DownloadFilenameType.LeafOnly;
-                metadataToExport = new();
+                selectedOptions.FilenameType = DownloadFilenameType.LeafOnly;
+                selectedOptions.MetadataToExport = new();
                 return false;
             }
         }

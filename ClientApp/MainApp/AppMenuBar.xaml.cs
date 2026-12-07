@@ -23,6 +23,7 @@ using Thetacat.TcSettings;
 using Thetacat.Types;
 using Thetacat.UI;
 using Thetacat.UI.Options;
+using Thetacat.UI.Input;
 using Thetacat.Util;
 
 namespace Thetacat.MainApp;
@@ -184,8 +185,7 @@ public partial class AppMenuBar : UserControl
     ----------------------------------------------------------------------------*/
     private void LaunchImport(object sender, RoutedEventArgs e)
     {
-        MediaImporter.LaunchImporter(m_commands?.Window!);
-        m_commands?.RebuildTimeline();
+        m_commands?.ImportMedia();
     }
 
     /*----------------------------------------------------------------------------
@@ -208,6 +208,12 @@ public partial class AppMenuBar : UserControl
         cacheInfo.ShowDialog();
     }
 
+    private void ToggleDontUploadToCloudAdornment(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem menuItem)
+            m_commands?.SetShowDontUploadToCloudAdornment(menuItem.IsChecked);
+    }
+
     /*----------------------------------------------------------------------------
         %%Function: ChoosemMediaDateTimeline
         %%Qualified: Thetacat.MainApp.AppMenuBar.ChoosemMediaDateTimeline
@@ -224,6 +230,27 @@ public partial class AppMenuBar : UserControl
     private void ChooseImportDateTimeline(object sender, RoutedEventArgs e)
     {
         m_commands?.SetTimelineType(TimelineType.ImportDate);
+    }
+
+    private void ChooseVirtualPathImportDateTimeline(object sender, RoutedEventArgs e)
+    {
+        m_commands?.SetTimelineType(TimelineType.VirtualPathImportDate);
+    }
+
+    private void ChooseVirtualLeafImportDateTimeline(object sender, RoutedEventArgs e)
+    {
+        int initialLeafCount = App.State.ActiveProfile.VirtualLeafImportDateLeafCount ?? 0;
+
+        if (!InputBox.FPrompt("Leaf nodes to include in virtual path sort (0 = all nodes)", initialLeafCount.ToString(), out string? inputLeafCount, m_commands?.Window))
+            return;
+
+        if (!int.TryParse(inputLeafCount, out int leafCount) || leafCount < 0)
+        {
+            MessageBox.Show("Please enter a non-negative integer value.");
+            return;
+        }
+
+        m_commands?.SetVirtualLeafImportDateTimeline(leafCount);
     }
 
     /*----------------------------------------------------------------------------
